@@ -46,6 +46,9 @@ in a copy of the tree and requires the matching spec or check to fail
 (`SLOW=1` adds the cases that build the package, `KEEP=1` keeps the logs).
 CI runs the first two; the harness is local only.
 
+- Plain `buildflow` is the canonical gate (`--dry-run --verbose` first); never overlap two
+  full BuildFlow runs (SQLITE_BUSY on every checkpoint).
+
 ## Architecture map
 
 | Package           | Owns                                                                                              |
