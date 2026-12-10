@@ -9,7 +9,7 @@ require (
 	github.com/larsartmann/go-output/delimited v0.38.7
 	github.com/larsartmann/go-output/markdown v0.38.7
 	github.com/larsartmann/go-output/table v0.38.7
-	github.com/onsi/ginkgo/v2 v2.34.0
+	github.com/onsi/ginkgo/v2 v2.35.0
 	github.com/onsi/gomega v1.44.0
 	github.com/spf13/cobra v1.10.2
 )
