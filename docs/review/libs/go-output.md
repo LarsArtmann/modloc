@@ -1,10 +1,10 @@
 # go-output utilization audit — modloc
 
-> Reviewed: go-output @ v0.38.7 (checkout HEAD 7bbbba0831484192dce94588b12d0efb94db1fe1), modloc pin v0.38.7 (root + delimited + markdown + table direct), modloc @ cb9faaa, 2026-12-15. Auditor: Crush (glm-5.3-flash).
+> Reviewed: go-output @ v0.38.7 (checkout HEAD 7bbbba0831484192dce94588b12d0efb94db1fe1), modloc pin v0.38.7 (root + delimited + markdown + table direct), modloc @ cb9faaa, 2026-12-15. Auditor: saskia-go-output-audit (glm-5.3-flash); orchestrator QC pass 2026-12-15 (score recount corrected 70 → 71, two citations re-anchored).
 
 ## Verdict
 
-**ADOPTED** (score 70/100, high band) — modloc uses go-output the way the library asks to be used: one `*output.Table` built once (internal/render/render.go:79-104), dispatched through the registry (`output.RenderTable`, internal/render/render.go:53-57) with blank-import activation for the two trains it renders (internal/render/render.go:13,15), the root `ColorMode` enum wired end-to-end from the `--color` flag (internal/cli/scan.go:82) into both render paths, and markdown alignment done through the library's own `SetAlign` API rather than post-processing (internal/render/render.go:70-72). What is hand-rolled around the lib is mostly forced, not negligent: the registry cannot carry per-column alignment, so modloc duplicates `markdown.Write`'s body to reach `SetAlign` (internal/render/render.go:66-75) and pads terminal numbers by hand (internal/render/render.go:172-218) — both are go-output capability holes (see Gap 1), not modloc reinventing what the lib offers. The genuine local misses are small: no registration guard over the load-bearing blank imports, and a typed-JSON path that exists in the lib (`RenderUnknown`) but is deliberately not worth adopting today. "Superb" is close; the honest phrase is "superb within what v0.38.7 exposes, with the residue of three lib gaps visible in modloc's own source".
+**ADOPTED** (score 71/100, high band) — modloc uses go-output the way the library asks to be used: one `*output.Table` built once (internal/render/render.go:79-104), dispatched through the registry (`output.RenderTable`, internal/render/render.go:53-57) with blank-import activation for the two trains it renders (internal/render/render.go:13,15), the root `ColorMode` enum wired end-to-end from the `--color` flag (internal/cli/scan.go:82) into both render paths, and markdown alignment done through the library's own `SetAlign` API rather than post-processing (internal/render/render.go:70-72). What is hand-rolled around the lib is mostly forced, not negligent: the registry cannot carry per-column alignment, so modloc duplicates `markdown.Write`'s body to reach `SetAlign` (internal/render/render.go:66-75) and pads terminal numbers by hand (internal/render/render.go:172-218) — both are go-output capability holes (see Gap 1), not modloc reinventing what the lib offers. The genuine local misses are small: no registration guard over the load-bearing blank imports, and a typed-JSON path that exists in the lib (`RenderUnknown`) but is deliberately not worth adopting today. "Superb" is close; the honest phrase is "superb within what v0.38.7 exposes, with the residue of three lib gaps visible in modloc's own source".
 
 ## Version currency
 
@@ -79,10 +79,10 @@ Markdown
 
 | Capability | Status | Consumer evidence | Library evidence |
 | --- | --- | --- | --- |
-| Markdown renderer | Partially Used | internal/render/render.go:66-75 uses the legacy constructor API and bypasses both the registry and the CQRS `Write` to reach `SetAlign` | go-output/markdown/cqrs.go:13-33 (`Config` has ColorMode only), go-output/markdown/registry.go:14-42 (registry path honors Title/ColorMode, not alignment) |
+| Markdown renderer | Partially Used | internal/render/render.go:66-75 uses the legacy constructor API and bypasses both the registry and the CQRS `Write` to reach `SetAlign` | go-output/markdown/cqrs.go:13-33 (`Config` has ColorMode only), go-output/markdown/registry.go:11-39 (registry path honors Title/ColorMode, not alignment) |
 | Alignment markers (`---:`) for numeric columns | Fully Leveraged | internal/render/render.go:70-72; pinned output internal/render/write_test.go:112-118 | go-output/markdown/markdown.go:23-37 (`Alignment`, `AlignRight`), go-output/markdown/markdown.go:93-99,245-256 |
 | Markdown footer (second separator + bold TOTAL) | Fully Leveraged | internal/render/write_test.go:116-117,128-129 | go-output/markdown/markdown.go:109-115,264-272 |
-| Escaping of cell content (pipes, newlines) | Fully Leveraged (delegated) | internal/render/render.go:66-75 passes raw repo/module paths; spec internal/render/write_test.go:52-62 proves CSV quoting; markdown escaping is inside the lib | go-output/markdown/markdown.go:153-163 applies `escape.MarkdownCell` (go-output/escape/escape.go:155), added in v0.38.0 (go-output/CHANGELOG.md:147) |
+| Escaping of cell content (pipes, newlines) | Fully Leveraged | internal/render/render.go:66-75 passes raw repo/module paths; spec internal/render/write_test.go:52-62 proves CSV quoting; markdown escaping is inside the lib | go-output/markdown/markdown.go:153-163 applies `escape.MarkdownCell` (go-output/escape/escape.go:155), added in v0.38.0 (go-output/CHANGELOG.md:147) — modloc delegates, correctly |
 
 Delimited
 
@@ -107,7 +107,7 @@ Shared infrastructure
 | `Table.Validate` / `AddRowChecked` | Partially Used | table/tsv/csv get `Validate()` implicitly through `RenderTable` (go-output/render_tabledata.go:51-53); the markdown path skips it, and `AddRowChecked` (go-output/tabledata.go:53) is never used — modloc's compile-time `[columnCount]string` headers (internal/render/render.go:36-38) make the risk theoretical | go-output/tabledata.go:43-64,133-156 |
 | CQRS `TableBuilder` fluent construction | Partially Used | internal/render/render.go:80-103 uses the legacy mutable `NewTable`/`AddRow`/`SetFooter` trio; both are supported, the builder is the v0.30 idiom | go-output/table_builder.go (README:81-123, go-output/AGENTS.md:138) |
 | `RenderOptions.Title` | Not Applicable | modloc prints no document title; its output contracts start at the header row | go-output/markdown/registry.go:19-28 (title + row-count preamble exists, unused) |
-| Escape/sanitization train (direct use) | Fully Leveraged (delegated) | no direct import needed — all of modloc's formats sanitize inside the lib | go-output/escape/escape.go:12,17,34,40,155; markdown/markup renderers call it at render time (go-output/AGENTS.md:156) |
+| Escape/sanitization train (direct use) | Fully Leveraged | no direct import needed — all of modloc's formats sanitize inside the lib | go-output/escape/escape.go:12,17,34,40,155; markdown/markup renderers call it at render time (go-output/AGENTS.md:156) — modloc delegates, correctly |
 | testhelpers assertions | Not Applicable | modloc tests with Ginkgo/Gomega matchers (internal/render/write_test.go) | go-output/testhelpers/helpers.go is `testing.T`-based and zero-dep by design (cannot import `output`; go-output/AGENTS.md:177) — a thinner assert set than modloc's existing stack |
 | Golden-file pattern (`x/exp/golden` + `-update`) | Not Applicable | modloc already implements the equivalent by hand: parity goldens + `MODLOC_UPDATE_GOLDEN` (internal/cli/describe_test.go:31-34, internal/cli/binary_test.go:253-259) | go-output/AGENTS.md:127 — adopting the lib's pattern would add a dependency for a mechanism modloc already owns |
 
@@ -121,24 +121,24 @@ Trains modloc does not need
 | plantuml train | Not Applicable | same | go-output/plantuml/plantuml.go |
 | daghtml train | Not Applicable | interactive SVG DAGs for dependency graphs; modloc has none | go-output/daghtml/render.go |
 | markup train (HTML/XML/AsciiDoc) | Not Applicable | not among the seven `--format` values; adding HTML would be a domain decision, not a utilization gap (TSV contract explicitly permits new formats, AGENTS.md:70-73) | go-output/markup/markup.go |
-| nom train (NOM progress) | Not Applicable | a scan is one `scc` subprocess and a render — no long-running workflow to visualize; notices go to stderr (internal/cli/scan.go:121-142) | go-output/nom/ (FEATURES.md:233-256) |
+| nom train (NOM progress) | Not Applicable | a scan is one `scc` subprocess and a render — no long-running workflow to visualize; notices go to stderr (internal/cli/scan.go:121-142) | go-output/nom/ (go-output/FEATURES.md:233-256) |
 | tui train (Bubble Tea) | Not Applicable | batch CLI; no interactive surface | go-output/tui/ |
 | bdd train | Not Applicable | test-only Ginkgo suite of the lib itself, no reusable surface | go-output/bdd/*_test.go |
 | serialization YAML/TOML | Not Applicable | no `--format yaml|toml` in modloc's domain | go-output/serialization/cqrs.go:46-102 |
 
 ## Score derivation
 
-- N (rows) = 36
+- N (rows) = 37
 - Not Applicable = 16 (one-line reasons above)
-- A (applicable) = 36 - 16 = **20**
-- Fully Leveraged = 12 (rows: blank-import registration; RenderTable dispatch; unknown-format rejection; lipgloss table; footer/TOTAL; ColorMode; alignment markers; markdown footer; TSV; CSV; WriteRenderedRawFrom; escape delegation)
+- A (applicable) = 37 - 16 = **21**
+- Fully Leveraged = 13 (rows: blank-import registration; RenderTable dispatch; unknown-format rejection; lipgloss table; footer/TOTAL; ColorMode; alignment markers; markdown footer; TSV; CSV; WriteRenderedRawFrom; cell-escape delegation; escape-train delegation — the two delegation rows grade Fully Leveraged: the lib does the work, modloc routes to it correctly)
 - Partially Used = 4 (`output.Format` wire token; markdown renderer; Validate/AddRowChecked; TableBuilder) → 4 × 0.5 = 2.0
 - Missed Opportunity = 4 (ParseEnum helpers; registration guard; table column alignment; typed JSON/JSONL) → 0
 - Misused = 0
-- Score = round(100 × (12 + 2.0 + 0) / 20) = round(100 × 14.0 / 20) = **70**
-- **"M leveraged of A applicable": 12 fully leveraged of 20 applicable (14.0 weighted points → 70/100) — high band (70-84).**
+- Score = round(100 × (13 + 2.0 + 0) / 21) = round(100 × 15.0 / 21) = round(71.4) = **71**
+- **"M leveraged of A applicable": 13 fully leveraged of 21 applicable (15.0 weighted points → 71/100) — high band (70-84).**
 
-Reading the 30 lost points honestly: 1.5 of the 6 lost full points are a single lib-side hole (alignment) that modloc compensates for with ~70 hand-rolled lines; another full point (typed JSON) is a deliberate, defensible non-adoption. The modloc-authored residue that is purely actionable locally is the registration guard and two small partials.
+Reading the 29 lost weighted points honestly (100 − 71): 1.5 of them are a single lib-side hole (alignment: one missed row costs a full point, and modloc compensates with ~70 hand-rolled lines); another full point (typed JSON) is a deliberate, defensible non-adoption. The modloc-authored residue that is purely actionable locally is the registration guard and two small partials.
 
 ## Gaps and opportunities
 
