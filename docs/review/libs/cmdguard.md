@@ -21,7 +21,7 @@ modloc is an exemplary consumer of the surface cmdguard published at v5.1.0: typ
 
 ## Usage map
 
-The import is `v5 "github.com/larsartmann/cmdguard/v5/pkg/cmdguard/v5"` in four files: `internal/cli/cli.go:14`, `internal/cli/describe_test.go:11`, `internal/cli/helpers_test.go:16`. Every touchpoint, verified by reading the file at the cited line:
+The import is `v5 "github.com/larsartmann/cmdguard/v5/pkg/cmdguard/v5"` in three files: `internal/cli/cli.go:14`, `internal/cli/describe_test.go:11`, `internal/cli/helpers_test.go:16`. Every touchpoint, verified by reading the file at the cited line:
 
 Construction and execution
 
