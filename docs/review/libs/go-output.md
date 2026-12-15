@@ -62,7 +62,7 @@ Format registry and dispatch
 | `RenderTable` unified dispatch for table/tsv/csv | Fully Leveraged | internal/render/render.go:52-57 | go-output/render_tabledata.go:45-64 (validate → marshaler lookup) |
 | Unknown-format rejection with own sentinel | Fully Leveraged | internal/render/render.go:58-59 (`ErrUnknownFormat`); pinned by internal/render/write_test.go:214-226 | go-output/render_tabledata.go:60-62 (`UnsupportedFormatError` unused by modloc by design: closed `Output` enum rejects earlier) |
 | `output.Format` as wire token | Partially Used | internal/render/format.go:105-108 (conversion only); modloc keeps its own 7-value domain enum (internal/render/format.go:22-46) | go-output/format.go:4-71 (`ParseFormat`, `AllowedValues`, `IsValid` unused — deliberate narrowing, correct) |
-| `ParseEnum`/`EnumAllowedStrings` for flag parsing | Missed Opportunity | internal/render/format.go:50-66 hand-rolls `Parse` + `Names` (join loop) | go-output/enum.go:10-26,42-54 (generic helpers); go-output/color.go:40-48 shows the canonical shape |
+| `ParseEnum`/`EnumAllowedStrings` for flag parsing | Missed Opportunity | internal/render/format.go:50-66 hand-rolls `Parse` + `Names` (join loop) | go-output/enum.go:10-33 (`ParseEnum`, `ContainsEnum`, `EnumAllowedStrings`), go-output/color.go:40-60 shows the canonical shape |
 | `RegisteredTableMarshalFormats` as a registration guard | Missed Opportunity | internal/render/render.go:13,15 rely on blank imports with no spec asserting they took effect | go-output/render_tabledata.go:107-111 (exported registry query, unused in modloc) |
 
 Terminal table
