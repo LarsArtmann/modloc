@@ -61,6 +61,12 @@ Ordered by impact; every row was open in the tree on 2026-11-27.
 - [ ] **`internal/cli` coverage gap.** 88.7 %; the uncovered lines are the
       construction-error branch of `Run` (`internal/cli/cli.go`). Cover it
       or record why not.
+- [ ] **A registration guard over the load-bearing blank imports.** The
+      TSV byte-parity contract depends on `_ "go-output/delimited"` and
+      `_ "go-output/table"` staying imported (internal/render/render.go);
+      today only comments protect them. Add a spec asserting
+      `output.RegisteredTableMarshalFormats()` covers table, tsv and csv
+      (docs/review/libs/go-output.md, gap 2).
 - [ ] **Coverage floor in the verdict.** `scripts/coverage-floor.sh` runs
       in CI only; wire it into BuildFlow once it can run repo scripts, so
       the local verdict carries it too.
@@ -101,6 +107,15 @@ row was verified in modloc's tree; none is in the other repository's
       fixed (`securitymd`), and `buildflow --fix` runs the dependency update.
 - [ ] (repo: go-output) The Markdown table separator row is one character
       narrower than its columns.
+- [ ] (repo: go-output) The dispatch layer cannot carry per-column
+      alignment: `RenderOptions` is `{Title, Writer, ColorMode}` and the
+      terminal table's style function discards the column it is handed
+      (`table/table.go:160`), so consumers hand-pad numeric cells
+      (docs/review/libs/go-output.md, gap 1: land
+      `RenderOptions.Alignments` in the table and markdown marshalers).
+- [ ] (repo: go-output) serialization registers unknown-renderers for
+      JSON, YAML and TOML but not JSONL (docs/review/libs/go-output.md,
+      gap 3 rider).
 - [ ] (repo: crush-config) Add the lessons to `references/lessons.md`: the
       auto-commit daemon's hook reformats between read and write; a spec
       that depends on an external tool's order is flaky; a root command

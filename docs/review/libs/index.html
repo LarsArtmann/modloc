@@ -1,0 +1,1269 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>modloc library utilization audit: cmdguard + go-output</title>
+    <style>
+      /* =========================================================================
+         BAUHAUS DARK — Dashboard template
+         Design language: form follows function. Primary colors on graphite.
+         Zero external dependencies: system fonts, no CDN, no build step.
+         Token architecture: see references/bauhaus-tokens.md
+         ========================================================================= */
+
+      :root {
+        /* --- Primitive palette (Bauhaus Dark) --- */
+        --color-graphite: #0e0e10;
+        --color-graphite-2: #18181d;
+        --color-graphite-3: #16161a;
+        --color-bone: #f4f4f0;
+        --color-red: #ff6b6b;
+        --color-blue: #6eb5ff;
+        --color-yellow: #f4d35e;
+        --color-amber: #ffb347;
+        --color-hairline: rgba(244, 244, 240, 0.12);
+        --color-hairline-strong: rgba(244, 244, 240, 0.25);
+
+        /* --- Semantic layer (shared vocabulary with editorial template) --- */
+        --surface: var(--color-graphite);
+        --surface-raised: var(--color-graphite-2);
+        --surface-sunken: var(--color-graphite-3);
+        --text: var(--color-bone);
+        --text-muted: rgba(244, 244, 240, 0.72);
+        --text-faint: rgba(244, 244, 240, 0.45);
+        --border: var(--color-hairline);
+        --border-strong: var(--color-hairline-strong);
+        --accent: var(--color-amber);
+        --problem: var(--color-red);
+        --solution: var(--color-blue);
+        --warning: var(--color-yellow);
+
+        /* --- Backward-compatible aliases (do not break consumer skills) --- */
+        --bg: var(--surface);
+        --bg-elevated: var(--surface-raised);
+        --bg-sunken: var(--surface-sunken);
+        --bg-card: var(--surface-raised);
+        --bg-code: var(--surface-sunken);
+        --ink: var(--text);
+        --ink-secondary: var(--text-muted);
+        --ink-muted: var(--text-faint);
+        --rose: var(--problem);
+        --rose-glow: color-mix(in srgb, var(--problem) 15%, transparent);
+        --emerald: var(--solution);
+        --emerald-glow: color-mix(in srgb, var(--solution) 15%, transparent);
+        --amber-glow: color-mix(in srgb, var(--warning) 15%, transparent);
+        --coral: var(--problem);
+        --coral-light: color-mix(in srgb, var(--problem) 15%, transparent);
+        --teal: var(--solution);
+        --teal-light: color-mix(in srgb, var(--solution) 15%, transparent);
+        --amber-light: color-mix(in srgb, var(--warning) 20%, transparent);
+
+        /* --- Shape --- */
+        --radius: 0px; /* Bauhaus default: sharp corners */
+        --radius-sm: 0px;
+
+        /* --- Type stacks (system only — zero external fonts) --- */
+        --font-heading:
+          ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+          "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        --font-body:
+          ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont,
+          "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        --font-mono:
+          ui-monospace, "Cascadia Code", "Source Code Pro", "JetBrains Mono",
+          Menlo, Consolas, monospace;
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html {
+        scroll-behavior: smooth;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+        *,
+        *::before,
+        *::after {
+          transition-duration: 0.01ms !important;
+          animation-duration: 0.01ms !important;
+        }
+      }
+      /* Sticky-header offset for anchor jumps */
+      section[id],
+      [id] {
+        scroll-margin-top: 60px;
+      }
+
+      body {
+        background: var(--surface);
+        color: var(--text);
+        font-family: var(--font-body);
+        font-size: 15px;
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+      }
+
+      /* --- Accessibility: keyboard focus --- */
+      :focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+      }
+      a:focus-visible {
+        outline-offset: -1px;
+      }
+
+      /* --- Full-bleed top bar --- */
+      .top-bar {
+        background: var(--text);
+        color: var(--surface);
+        padding: 0.6rem 2rem;
+        font-family: var(--font-mono);
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      /* --- Layout: optional sticky sidebar TOC --- */
+      .layout {
+        display: flex;
+        gap: 2.5rem;
+        padding: 2rem;
+      }
+      .sidebar {
+        width: 220px;
+        flex-shrink: 0;
+        position: sticky;
+        top: 1rem;
+        align-self: flex-start;
+        height: calc(100vh - 2rem);
+        overflow-y: auto;
+        display: none;
+      }
+      .sidebar nav {
+        display: flex;
+        flex-direction: column;
+        gap: 0;
+      }
+      .sidebar .label {
+        font-family: var(--font-mono);
+        font-size: 0.68rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.14em;
+        color: var(--accent);
+        margin-bottom: 0.75rem;
+        padding-bottom: 0.4rem;
+        border-bottom: 2px solid var(--border-strong);
+      }
+      .sidebar a {
+        font-size: 0.85rem;
+        color: var(--text-muted);
+        text-decoration: none;
+        padding: 0.45rem 0.75rem;
+        border-left: 2px solid transparent;
+        transition: all 0.15s ease;
+        line-height: 1.4;
+        font-weight: 500;
+      }
+      .sidebar a:hover,
+      .sidebar a.active {
+        color: var(--accent);
+        border-left-color: var(--accent);
+        background: color-mix(in srgb, var(--accent) 8%, transparent);
+      }
+      .main {
+        flex: 1;
+        min-width: 0;
+      }
+
+      /* --- Headings --- */
+      h1,
+      h2,
+      h3,
+      h4 {
+        font-family: var(--font-heading);
+        font-weight: 800;
+        letter-spacing: -0.02em;
+      }
+      h1 {
+        font-size: clamp(1.8rem, 4vw, 2.6rem);
+        line-height: 1.1;
+        margin: 0 0 0.6rem;
+      }
+      h2 {
+        font-size: 1.4rem;
+        margin: 2.5rem 0 1rem;
+        padding-bottom: 0.4rem;
+        border-bottom: 2px solid var(--border-strong);
+        display: flex;
+        align-items: baseline;
+        gap: 0.6rem;
+      }
+      h2 .num {
+        font-family: var(--font-mono);
+        font-size: 0.78rem;
+        color: var(--accent);
+        font-weight: 700;
+        letter-spacing: 0.06em;
+      }
+      h3 {
+        font-size: 1.1rem;
+        margin: 0 0 0.4rem;
+        font-weight: 700;
+      }
+      h4 {
+        font-size: 0.98rem;
+        margin: 0 0 0.3rem;
+        font-weight: 700;
+      }
+      p {
+        margin: 0 0 1rem;
+      }
+
+      /* --- Hero --- */
+      .hero {
+        padding: 1.5rem 0 1.5rem;
+        margin-bottom: 1.5rem;
+        border-bottom: 2px solid var(--border-strong);
+      }
+      .hero-badge {
+        display: inline-block;
+        font-family: var(--font-mono);
+        font-size: 0.7rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.14em;
+        color: var(--surface);
+        background: var(--accent);
+        padding: 0.3rem 0.7rem;
+        margin-bottom: 0.9rem;
+      }
+      .hero-subtitle {
+        font-size: 1.05rem;
+        color: var(--text-muted);
+        max-width: 70ch;
+        margin: 0;
+      }
+
+      /* Bauhaus signature: geometric shape cluster (optional) */
+      .hero-shapes {
+        position: relative;
+        height: 80px;
+        margin-bottom: 1rem;
+      }
+      .hero-shapes .circle {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 56px;
+        height: 56px;
+        background: var(--problem);
+        border-radius: 50%;
+      }
+      .hero-shapes .square {
+        position: absolute;
+        top: 24px;
+        left: 72px;
+        width: 48px;
+        height: 48px;
+        background: var(--solution);
+      }
+      .hero-shapes .tri {
+        position: absolute;
+        top: 8px;
+        left: 140px;
+        width: 0;
+        height: 0;
+        border-left: 28px solid transparent;
+        border-right: 28px solid transparent;
+        border-bottom: 48px solid var(--warning);
+      }
+
+      /* --- General cards --- */
+      .card {
+        background: var(--surface-raised);
+        border: 1px solid var(--border);
+        padding: 1.1rem 1.3rem;
+        margin-bottom: 1rem;
+        border-left: 4px solid var(--border-strong);
+      }
+      .card-problem {
+        border-left-color: var(--problem);
+        background: color-mix(
+          in srgb,
+          var(--problem) 8%,
+          var(--surface-raised)
+        );
+      }
+      .card-solution {
+        border-left-color: var(--solution);
+        background: color-mix(
+          in srgb,
+          var(--solution) 8%,
+          var(--surface-raised)
+        );
+      }
+      .card-warning {
+        border-left-color: var(--warning);
+        background: color-mix(
+          in srgb,
+          var(--warning) 8%,
+          var(--surface-raised)
+        );
+      }
+
+      /* --- Issue cards --- */
+      .issue {
+        background: var(--surface-raised);
+        border: 1px solid var(--border);
+        padding: 1.1rem 1.3rem;
+        margin-bottom: 1rem;
+        border-left: 4px solid var(--border-strong);
+      }
+      .issue-critical {
+        border-left-color: var(--problem);
+        background: color-mix(
+          in srgb,
+          var(--problem) 8%,
+          var(--surface-raised)
+        );
+      }
+      .issue-important {
+        border-left-color: var(--warning);
+        background: color-mix(
+          in srgb,
+          var(--warning) 8%,
+          var(--surface-raised)
+        );
+      }
+      .issue-nice {
+        border-left-color: var(--solution);
+        background: color-mix(
+          in srgb,
+          var(--solution) 8%,
+          var(--surface-raised)
+        );
+      }
+      .issue h3 {
+        margin-bottom: 0.3rem;
+      }
+      .issue .where {
+        font-family: var(--font-mono);
+        font-size: 0.78rem;
+        color: var(--text-faint);
+        margin: 0.2rem 0 0.6rem;
+      }
+      .issue p:last-child {
+        margin-bottom: 0;
+      }
+
+      /* --- Severity badges (used inside issue cards) --- */
+      .severity {
+        display: inline-block;
+        font-family: var(--font-mono);
+        font-size: 0.62rem;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        padding: 0.2rem 0.55rem;
+        margin-bottom: 0.6rem;
+        color: var(--surface);
+      }
+      .severity-critical {
+        background: var(--problem);
+      }
+      .severity-important {
+        background: var(--warning);
+      }
+      .severity-nice {
+        background: var(--solution);
+      }
+
+      /* --- Inline badges (used in tables) --- */
+      .badge {
+        display: inline-block;
+        font-family: var(--font-mono);
+        font-size: 0.62rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        padding: 0.18rem 0.5rem;
+        border: 1px solid var(--border-strong);
+        color: var(--text-muted);
+      }
+      .badge-critical {
+        color: var(--problem);
+        border-color: var(--problem);
+      }
+      .badge-high {
+        color: var(--warning);
+        border-color: var(--warning);
+      }
+      .badge-medium {
+        color: var(--accent);
+        border-color: var(--accent);
+      }
+      .badge-low {
+        color: var(--text-muted);
+      }
+      .badge-fixed {
+        color: var(--solution);
+        border-color: var(--solution);
+      }
+
+      /* --- Callouts (used inside issues or standalone) --- */
+      .callout {
+        margin: 0.8rem 0 0;
+        padding: 0.7rem 0.9rem;
+        border-left: 3px solid var(--border-strong);
+        background: color-mix(in srgb, var(--text) 5%, transparent);
+        font-size: 0.9rem;
+      }
+      .callout strong {
+        display: inline-block;
+        margin-right: 0.4rem;
+      }
+      .callout-solution {
+        border-left-color: var(--solution);
+        background: color-mix(in srgb, var(--solution) 10%, transparent);
+      }
+      .callout-warning {
+        border-left-color: var(--warning);
+        background: color-mix(in srgb, var(--warning) 10%, transparent);
+      }
+
+      /* --- Stat cards / scorecards (aliased vocabulary) --- */
+      .stat-grid,
+      .scorecard {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+        gap: 0.75rem;
+        margin: 1rem 0 1.5rem;
+      }
+      .stat-card,
+      .score-card {
+        background: var(--surface-raised);
+        border: 1px solid var(--border);
+        padding: 1.1rem 1rem;
+        position: relative;
+      }
+      .stat-card::before,
+      .score-card::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background: var(--border-strong);
+      }
+      .stat-bad,
+      .score-bad {
+        /* default top bar already set */
+      }
+      .stat-bad::before,
+      .score-bad::before {
+        background: var(--problem);
+      }
+      .stat-good::before,
+      .score-good::before {
+        background: var(--solution);
+      }
+      .stat-warn::before,
+      .score-warn::before {
+        background: var(--warning);
+      }
+      .stat-value,
+      .score {
+        font-family: var(--font-heading);
+        font-size: 2rem;
+        font-weight: 800;
+        line-height: 1;
+        letter-spacing: -0.03em;
+        color: var(--text);
+      }
+      .stat-bad .stat-value,
+      .score-bad .score {
+        color: var(--problem);
+      }
+      .stat-good .stat-value,
+      .score-good .score {
+        color: var(--solution);
+      }
+      .stat-warn .stat-value,
+      .score-warn .score {
+        color: var(--warning);
+      }
+      .stat-label,
+      .score-card .label {
+        font-family: var(--font-mono);
+        font-size: 0.65rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        color: var(--text-faint);
+        margin-top: 0.5rem;
+      }
+
+      /* --- Strengths list --- */
+      .strengths {
+        display: grid;
+        gap: 0.5rem;
+        margin: 1rem 0 1.5rem;
+      }
+      .strength {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 0.8rem;
+        padding: 0.7rem 0;
+        border-bottom: 1px solid var(--border);
+      }
+      .strength .check {
+        font-family: var(--font-mono);
+        font-weight: 700;
+        color: var(--solution);
+        font-size: 1.1rem;
+        line-height: 1.4;
+      }
+      .strength .text strong {
+        display: block;
+        margin-bottom: 0.15rem;
+      }
+      .strength .text span {
+        color: var(--text-muted);
+        font-size: 0.9rem;
+      }
+
+      /* --- Tables --- */
+      .table-wrap {
+        overflow-x: auto;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 1rem 0 1.5rem;
+        font-size: 0.9rem;
+      }
+      th {
+        text-align: left;
+        padding: 0.6rem 0.9rem;
+        background: var(--surface-raised);
+        color: var(--text-faint);
+        font-family: var(--font-mono);
+        font-size: 0.66rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        border-bottom: 1px solid var(--border-strong);
+      }
+      td {
+        padding: 0.6rem 0.9rem;
+        border-bottom: 1px solid var(--border);
+      }
+      tr:hover td {
+        background: var(--surface-raised);
+      }
+
+      /* --- Before/After comparison --- */
+      .compare-header {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.75rem;
+        margin: 1rem 0 0.5rem;
+      }
+      .compare-before,
+      .compare-after {
+        font-family: var(--font-mono);
+        font-size: 0.7rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        padding: 0.4rem 0.7rem;
+        color: var(--surface);
+      }
+      .compare-before {
+        background: var(--problem);
+      }
+      .compare-after {
+        background: var(--solution);
+      }
+      .compare-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.75rem;
+        margin-bottom: 1rem;
+      }
+      .compare-row pre {
+        margin: 0;
+      }
+
+      /* --- Code blocks + syntax highlighting --- */
+      pre {
+        background: var(--surface-sunken);
+        border: 1px solid var(--border);
+        padding: 1rem 1.2rem;
+        margin: 1rem 0;
+        font-family: var(--font-mono);
+        font-size: 0.82rem;
+        line-height: 1.65;
+        overflow-x: auto;
+      }
+      code {
+        font-family: var(--font-mono);
+      }
+      p code,
+      li code,
+      td code {
+        font-size: 0.88em;
+        background: var(--surface-sunken);
+        padding: 0.1rem 0.35rem;
+      }
+      .tok-keyword {
+        color: var(--accent);
+      } /* func, type, struct, if, return */
+      .tok-type {
+        color: var(--warning);
+      } /* int, string, bool, error */
+      .tok-string {
+        color: var(--solution);
+      } /* "quoted strings" */
+      .tok-comment {
+        color: var(--text-faint);
+        font-style: italic;
+      }
+      .tok-func {
+        color: #74a9ff;
+      } /* function names */
+      .tok-number {
+        color: var(--accent);
+      } /* 42, 3.14 */
+      .tok-generic {
+        color: var(--problem);
+      } /* T, ID in generics */
+      .tok-builtin {
+        color: #4dd9ff;
+      } /* make, len, append */
+      .tok-punct {
+        color: var(--text-muted);
+      } /* { } ( ) ; = : */
+      .tok-attr {
+        color: var(--accent);
+      } /* Nix attribute names */
+
+      /* --- Dependency tree / ASCII diagrams --- */
+      .dep-tree {
+        background: var(--surface-sunken);
+        border: 1px solid var(--border);
+        padding: 1rem 1.2rem;
+        margin: 1rem 0;
+        font-family: var(--font-mono);
+        font-size: 0.82rem;
+        line-height: 1.7;
+        white-space: pre;
+        overflow-x: auto;
+      }
+      .dep-tree .root {
+        color: var(--accent);
+        font-weight: 700;
+      }
+      .dep-tree .ok {
+        color: var(--solution);
+      }
+      .dep-tree .unwanted {
+        color: var(--problem);
+      }
+
+      /* --- Inline node-and-arrow diagrams --- */
+      .diagram {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 1rem;
+        margin: 1rem 0;
+        background: var(--surface-raised);
+        border: 1px solid var(--border);
+      }
+      .node {
+        display: inline-block;
+        padding: 0.35rem 0.7rem;
+        font-family: var(--font-mono);
+        font-size: 0.8rem;
+        font-weight: 600;
+        background: var(--surface-sunken);
+        border: 1px solid var(--border-strong);
+      }
+      .node-core {
+        background: var(--accent);
+        color: var(--surface);
+        border-color: var(--accent);
+      }
+      .node-problem {
+        background: var(--problem);
+        color: var(--surface);
+        border-color: var(--problem);
+      }
+      .node-good {
+        background: var(--solution);
+        color: var(--surface);
+        border-color: var(--solution);
+      }
+      .arrow {
+        color: var(--text-faint);
+        font-family: var(--font-mono);
+      }
+
+      /* --- Grids (responsive) --- */
+      .grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 1rem;
+        margin: 1rem 0;
+      }
+      .grid-3 {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1rem;
+        margin: 1rem 0;
+      }
+
+      /* --- Inline TOC (alternative to sidebar) --- */
+      .toc {
+        background: var(--surface-raised);
+        border: 1px solid var(--border);
+        border-left: 3px solid var(--accent);
+        padding: 1rem 1.3rem;
+        margin: 1rem 0 1.5rem;
+      }
+      .toc h3 {
+        margin-bottom: 0.5rem;
+      }
+      .toc ul {
+        list-style: none;
+        padding: 0;
+      }
+      .toc li {
+        margin: 0.25rem 0;
+      }
+      .toc a {
+        color: var(--text-muted);
+        text-decoration: none;
+        font-size: 0.9rem;
+      }
+      .toc a:hover {
+        color: var(--accent);
+      }
+
+      /* --- Migration / numbered steps --- */
+      .migration-step {
+        display: grid;
+        grid-template-columns: 48px 1fr;
+        gap: 1rem;
+        margin: 1rem 0;
+        padding: 1rem;
+        background: var(--surface-raised);
+        border: 1px solid var(--border);
+        border-left: 3px solid var(--accent);
+      }
+      .migration-num {
+        font-family: var(--font-mono);
+        font-weight: 800;
+        font-size: 1.5rem;
+        color: var(--accent);
+        line-height: 1;
+      }
+      .migration-content h4 {
+        margin-bottom: 0.2rem;
+      }
+      .migration-content p {
+        margin-bottom: 0;
+        color: var(--text-muted);
+        font-size: 0.92rem;
+      }
+
+      /* --- Footer --- */
+      .footer {
+        margin-top: 2rem;
+        padding-top: 1rem;
+        border-top: 1px solid var(--border);
+        font-size: 0.8rem;
+        color: var(--text-faint);
+        font-family: var(--font-mono);
+      }
+
+      /* --- Responsive --- */
+      @media (min-width: 1024px) {
+        .sidebar {
+          display: block;
+        }
+      }
+      @media (max-width: 768px) {
+        .layout {
+          flex-direction: column;
+          padding: 1rem;
+        }
+        .top-bar {
+          padding: 0.6rem 1rem;
+          flex-wrap: wrap;
+          gap: 0.3rem;
+        }
+        .grid-2,
+        .grid-3 {
+          grid-template-columns: 1fr;
+        }
+        .compare-header,
+        .compare-row {
+          grid-template-columns: 1fr;
+        }
+        .stat-grid,
+        .scorecard {
+          grid-template-columns: repeat(2, 1fr);
+        }
+        .migration-step {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Full-bleed top bar (optional — remove for quieter reports) -->
+    <div class="top-bar">
+      <span>LIBRARY UTILIZATION AUDIT</span>
+      <span>2026-12-15</span>
+      <span>modloc @ cb9faaa &middot; Crush</span>
+    </div>
+
+    <div class="layout">
+      <aside class="sidebar" data-nav>
+        <nav>
+          <div class="label">Contents</div>
+          <a href="#summary">Summary</a>
+          <a href="#cmdguard">cmdguard &mdash; 61</a>
+          <a href="#go-output">go-output &mdash; 71</a>
+          <a href="#routes">Fix routes</a>
+          <a href="#submodules">Submodule maps</a>
+          <a href="#fleet">The fleet rule</a>
+          <a href="#verify">How to verify</a>
+        </nav>
+      </aside>
+
+      <main class="main">
+        <div class="hero">
+          <div class="hero-shapes">
+            <div class="circle"></div>
+            <div class="square"></div>
+            <div class="tri"></div>
+          </div>
+          <div class="hero-badge">Utilization audit &middot; 2 libraries</div>
+          <h1>cmdguard &amp; go-output in modloc, measured</h1>
+          <p class="hero-subtitle">
+            Are modloc's two LarsArtmann foundation libraries used superbly, to the max?
+            Both pins are at the latest tags. go-output is adopted the way the library asks
+            (71/100, high) &mdash; its residue is forced by lib holes. cmdguard is exemplary
+            within its published v5.1.0 surface but lands at 61/100 (moderate) because the
+            distance to superb is the library's own untagged v5.2.0 backlog, which modloc
+            has already queued as upstream issues.
+          </p>
+        </div>
+
+        <h2 id="summary"><span class="num">00</span>Summary</h2>
+        <div class="stat-grid">
+          <div class="stat-card stat-warn">
+            <div class="stat-value">61</div>
+            <div class="stat-label">cmdguard /100 &middot; moderate (13.5 of 22)</div>
+          </div>
+          <div class="stat-card stat-good">
+            <div class="stat-value">71</div>
+            <div class="stat-label">go-output /100 &middot; high (13 of 21)</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value">176</div>
+            <div class="stat-label">fleet consumers (70 + 106, go.mod scan)</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value">74</div>
+            <div class="stat-label">capability rows (43 applicable, 31 N/A)</div>
+          </div>
+        </div>
+
+        <div class="card card-warning">
+          <h4>cmdguard &mdash; UNDERUSED-moderate</h4>
+          <p>
+            modloc is an exemplary consumer of the surface cmdguard published at v5.1.0:
+            typed flag structs with <code>values</code> validation, the Builder, the
+            exit-code contract, the describe contract, fang screens, the auto
+            <code>version</code> command &mdash; all adopted and pinned by specs. The
+            shortfall concentrates in six capabilities the library itself owes the fleet
+            (a root-run API, a sentinel for flag-parse errors, the unpublished testutil
+            harnesses). modloc diagnosed all of them and queued them as upstream issues in
+            its own TODO_LIST. The correct next action is landing those in cmdguard &mdash;
+            70 fleet consumers inherit the fix &mdash; not working around them further.
+          </p>
+        </div>
+
+        <div class="card card-solution">
+          <h4>go-output &mdash; ADOPTED</h4>
+          <p>
+            modloc uses go-output the way the library asks: one <code>*output.Table</code>
+            built once, registry dispatch via <code>output.RenderTable</code>, blank-import
+            activation, <code>ColorMode</code> wired end-to-end from <code>--color</code>,
+            markdown alignment through the lib's own <code>SetAlign</code>. What is
+            hand-rolled around the lib is forced, not negligent: the registry cannot carry
+            per-column alignment, so modloc pads terminal numbers by hand and duplicates the
+            markdown body &mdash; ~70 lines that a single lib-side capability deletes for
+            every one of the 106 consumers.
+          </p>
+        </div>
+
+        <h2 id="cmdguard"><span class="num">01</span>cmdguard &mdash; 61/100, moderate</h2>
+        <p>
+          Score inputs (full rubric in <a href="cmdguard.md">cmdguard.md</a>):
+          <strong>N=37 rows, 15 N/A &rarr; 22 applicable; 11 Fully + 5 Partial (&rarr; 2.5)
+          + 6 Missed; round(100 &times; 13.5 / 22) = 61.</strong>
+          Pin = latest tag (v5.1.0, commit <code>671c128b</code>, 2026-11-11); checkout HEAD
+          <code>a0ee27d</code> carries 325 untagged commits whose consumer-relevant content is
+          the v5.2.0 backlog: <code>pkg/testutil</code> golden + exit harnesses (+795 lines),
+          <code>ExitCodePolicy</code>, pristine-help, five dead-sentinel removals. Staying on
+          the tag is correct until v5.2.0 is cut (a replace against an untagged SHA would break
+          modloc's tagged-public-deps rule).
+        </p>
+
+        <div class="issue issue-critical">
+          <span class="severity severity-critical">FIX-IN-LIB</span>
+          <h3>1 &middot; No root-run API: modloc hand-wires the root and applies recovery twice</h3>
+          <div class="where">internal/cli/cli.go:159-184 &middot; cmdguard/pkg/cmdguard/v5/cli.go:489-492,519</div>
+          <p>
+            Middleware is extracted only inside <code>prepareCommand</code> for registered
+            commands, so <code>RootCommand().RunE</code> never gets the chain. modloc sets
+            Use/Example/Args/RunE by hand, imports cobra for it (its only direct cobra import),
+            and applies <code>RecoveryMiddleware</code> twice. STACK.md's revisit trigger
+            (a root-run API without cobra types) remains unmet &mdash; no such API exists at v5.1.0.
+          </p>
+          <div class="callout callout-solution">
+            <strong>Fix</strong>
+            A <code>WithRootHandler[T]</code> option that runs the full chain at the root.
+            The one-command CLI is the fleet's most common shape; every such consumer deletes
+            its hand-wiring. modloc TODO_LIST row exists &mdash; file upstream, do not fork.
+          </div>
+        </div>
+
+        <div class="issue issue-important">
+          <span class="severity severity-important">FIX-IN-LIB</span>
+          <h3>2 &middot; Flag-parse failures carry no sentinel or class</h3>
+          <div class="where">internal/cli/cli.go:166-168 &middot; cmdguard/pkg/cmdguard/v5/cli.go:337-343</div>
+          <p>
+            <code>PersistentPreRunE</code> wraps pflag errors sentinel-free
+            (<code>fmt.Errorf("parsing global flags: %w", err)</code>) and unknown-flag errors
+            bypass it entirely, so modloc tags them exit-2 by hand via
+            <code>SetFlagErrorFunc</code>. With a <code>flag</code> class attached, modloc's
+            whole contract collapses to
+            <code>v5.WithExitCodePolicy(v5.ExitCodePolicy{ByClass: map[string]int{"flag": 2}})</code>
+            (the policy type already exists at HEAD).
+          </p>
+        </div>
+
+        <div class="issue issue-important">
+          <span class="severity severity-important">FIX-IN-LIB (process)</span>
+          <h3>3 &middot; Publish v5.2.0, then fleet-bump: the testutil harnesses exist only at HEAD</h3>
+          <div class="where">cmdguard/pkg/testutil/describe_golden.go:24-112 &middot; cmdguard/pkg/testutil/exitcode.go:61-118</div>
+          <p>
+            <code>AssertDescribeContract</code> and the exit matrix replace code modloc
+            hand-rolls today (hand-compared golden behind <code>MODLOC_UPDATE_GOLDEN=1</code>;
+            exit assertions across five spec files). One friction to raise while filing: the
+            harness is <code>*testing.T</code>-bound while the fleet's test policy is Ginkgo
+            &mdash; an error-returning variant (<code>CompareDescribeContract(...) error</code>)
+            should ship alongside.
+          </p>
+        </div>
+
+        <div class="callout callout-warning">
+          <strong>RECONSIDER-WHEN ladder</strong>
+          Each lib landing lifts the score with zero modloc design changes: v5.2.0 tagged
+          &rarr; 70 (high); root-run API &rarr; 77; parse-error class &rarr; 84; values-tag
+          help (or local <code>v5.Enum</code>) &rarr; 86 (very high). Until then, staying on
+          v5.1.0 with the documented workarounds is correct &mdash; and the local Enum
+          migration is explicitly NOT the move while the lib fix is one function away.
+        </div>
+
+        <h2 id="go-output"><span class="num">02</span>go-output &mdash; 71/100, high</h2>
+        <p>
+          Score inputs (full rubric in <a href="go-output.md">go-output.md</a>):
+          <strong>N=37 rows, 16 N/A &rarr; 21 applicable; 13 Fully + 4 Partial (&rarr; 2.0)
+          + 4 Missed; round(100 &times; 15.0 / 21) = 71.</strong>
+          Pin = latest tag (v0.38.7, root + <code>delimited</code> + <code>markdown</code> +
+          <code>table</code> direct). The 32 commits since the tag touch none of modloc's
+          trains (a daghtml rewrite, dep refreshes, release engineering), and the CHANGELOG's
+          <code>[Unreleased]</code> is empty &mdash; modloc misses nothing by staying put.
+          One graph nuance, verified harmless: published <code>markdown@v0.38.7</code> still
+          requires the root at v0.38.5 (testhelpers resolves at v0.38.5); it is test-only and
+          never links into modloc's binary.
+        </p>
+
+        <div class="issue issue-critical">
+          <span class="severity severity-critical">FIX-IN-LIB</span>
+          <h3>1 &middot; Per-column alignment missing from the dispatch layer</h3>
+          <div class="where">internal/render/render.go:66-75,172-218 &middot; go-output/table/table.go:160</div>
+          <p>
+            The terminal wrapper's style function discards the column it is handed
+            (<code>func(row, _ int)</code>) although lipgloss's <code>StyleFunc</code> passes
+            <code>(row, col)</code> and <code>Style.Align</code> exists; <code>RenderOptions</code>
+            is only <code>{Title, Writer, ColorMode}</code> and the root <code>Table</code> has
+            no alignment fields. Result: modloc pads every numeric cell by hand and duplicates
+            the markdown <code>Write</code> body to reach <code>SetAlign</code> &mdash; ~70 lines.
+          </p>
+          <div class="callout callout-solution">
+            <strong>Fix</strong>
+            <code>RenderOptions.Alignments</code> honored by the table and markdown marshalers.
+            The change pays for this whole audit: every fleet consumer with numeric columns
+            gets right-aligned numbers instead of hand-padding (106 consumers inherit it).
+          </div>
+        </div>
+
+        <div class="issue issue-important">
+          <span class="severity severity-important">ADAPT-LOCAL</span>
+          <h3>2 &middot; The load-bearing blank imports have comment-level protection only</h3>
+          <div class="where">internal/render/render.go:13,15</div>
+          <p>
+            go-output's root registers no formats; modloc's TSV contract (byte-parity goldens)
+            dies at runtime if an import tidy drops <code>_ "go-output/delimited"</code>. A
+            spec asserting <code>output.RegisteredTableMarshalFormats()</code> covers
+            table/tsv/csv moves that failure into the test suite, where it belongs.
+          </p>
+        </div>
+
+        <div class="issue issue-nice">
+          <span class="severity severity-nice">NOT-WORTH (with a lib rider)</span>
+          <h3>3 &middot; Typed JSON via serialization's registered RenderUnknown</h3>
+          <div class="where">internal/render/json.go &middot; go-output/serialization/json.go:18-27</div>
+          <p>
+            The lib's unknown-JSON renderer is byte-identical to modloc's hand-rolled
+            <code>writeJSON</code>, but adopting it pulls yaml/toml into the binary for a
+            format set modloc does not sell. Rider for the lib: register a JSONL unknown
+            renderer (JSON/YAML/TOML have one; JSONL does not).
+          </p>
+        </div>
+
+        <h2 id="routes"><span class="num">03</span>Fix routes &mdash; nothing is forked locally</h2>
+        <table>
+          <thead>
+            <tr><th>#</th><th>Library</th><th>Finding</th><th>Route</th><th>Who benefits</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>1</td><td>cmdguard</td><td>Root-run API (middleware + completion at the root)</td>
+                <td><span class="badge badge-high">FIX-IN-LIB</span></td><td>70 consumers, one-command CLIs fleet-wide</td></tr>
+            <tr><td>2</td><td>cmdguard</td><td>Sentinel/class for pflag parse failures &rarr; ExitCodePolicy</td>
+                <td><span class="badge badge-high">FIX-IN-LIB</span></td><td>70 consumers with usage-error contracts</td></tr>
+            <tr><td>3</td><td>cmdguard</td><td>Tag v5.2.0 (testutil harnesses) + Ginkgo-friendly variant; fleet-bump</td>
+                <td><span class="badge badge-high">FIX-IN-LIB</span></td><td>25 consumers waiting on R6 bump</td></tr>
+            <tr><td>4</td><td>cmdguard</td><td>Show <code>values:</code> in help for plain string flags</td>
+                <td><span class="badge badge-high">FIX-IN-LIB</span></td><td>One function vs 70 per-repo Enum migrations</td></tr>
+            <tr><td>5</td><td>go-output</td><td>RenderOptions.Alignments (table + markdown)</td>
+                <td><span class="badge badge-high">FIX-IN-LIB</span></td><td>106 consumers with numeric columns</td></tr>
+            <tr><td>6</td><td>go-output</td><td>Registration-guard spec over the blank imports</td>
+                <td><span class="badge badge-medium">ADAPT-LOCAL</span></td><td>modloc's TSV parity contract</td></tr>
+            <tr><td>7</td><td>go-output</td><td>JSONL unknown renderer (parity with JSON/YAML/TOML)</td>
+                <td><span class="badge badge-low">FIX-IN-LIB rider</span></td><td>serialization train users</td></tr>
+            <tr><td>8</td><td>go-output</td><td>Typed JSON adoption</td>
+                <td><span class="badge badge-low">NOT-WORTH</span></td><td>&mdash; (would pull yaml/toml into the binary)</td></tr>
+            <tr><td>9</td><td>cmdguard</td><td>Battery doctor + spinner middleware adoption</td>
+                <td><span class="badge badge-low">NOT-WORTH</span></td><td>&mdash; (blocked on #1, marginal for small CLIs)</td></tr>
+          </tbody>
+        </table>
+
+        <h2 id="submodules"><span class="num">04</span>Submodule maps</h2>
+        <p>Every Go module train in both library repos, graded for modloc. Latest tags re-derived
+        with <code>git tag --list | sort -V</code> at the review date.</p>
+        <table>
+          <thead>
+            <tr><th>cmdguard train</th><th>Latest local tag</th><th>Used?</th><th>Verdict</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>root <code>v5</code></td><td>v5.1.0 (671c128b)</td><td>Yes &mdash; the whole CLI</td>
+                <td><span class="badge badge-fixed">ADOPTED core</span></td></tr>
+            <tr><td><code>lint</code></td><td>lint/v0.4.0</td><td>Indirect (BuildFlow provider)</td>
+                <td><span class="badge badge-medium">Partially used</span></td></tr>
+            <tr><td><code>spinner</code></td><td>spinner/v0.3.0</td><td>No</td>
+                <td><span class="badge badge-medium">Missed, deferred on #1</span></td></tr>
+            <tr><td><code>prompts</code> / <code>telemetry</code> / <code>schema</code> / <code>glamour</code> / <code>flightrecorder</code></td>
+                <td>v0.1.0&ndash;v0.3.0</td><td>No</td>
+                <td><span class="badge badge-low">N/A (batch pipe-first CLI)</span></td></tr>
+            <tr><td><code>manpage</code></td><td>manpage/v0.1.0</td><td>No &mdash; deleted from worktree</td>
+                <td><span class="badge badge-low">N/A (tag pins cmdguard v3)</span></td></tr>
+          </tbody>
+        </table>
+        <table>
+          <thead>
+            <tr><th>go-output train</th><th>Latest local tag</th><th>Used?</th><th>Verdict</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>root</td><td>v0.38.7</td><td>Yes &mdash; Table/RenderTable/ColorMode/WriteRenderedRawFrom</td>
+                <td><span class="badge badge-fixed">ADOPTED core</span></td></tr>
+            <tr><td><code>table</code> / <code>delimited</code></td><td>v0.38.7</td><td>Yes (blank imports, byte-parity TSV)</td>
+                <td><span class="badge badge-fixed">ADOPTED</span></td></tr>
+            <tr><td><code>markdown</code></td><td>v0.38.7</td><td>Yes (direct, SetAlign)</td>
+                <td><span class="badge badge-medium">Partial (legacy constructor path)</span></td></tr>
+            <tr><td><code>escape</code> / <code>serialization</code> / <code>markup</code></td><td>v0.38.7</td>
+                <td>Indirect (cmdguard &rarr; samber-do-auditlog; escape+serialization active at render time)</td>
+                <td><span class="badge badge-fixed">Adopted by delegation</span></td></tr>
+            <tr><td><code>tree</code> / <code>graph</code> / <code>d2</code> / <code>daghtml</code> / <code>plantuml</code> / <code>nom</code> / <code>tui</code> / <code>bdd</code> / <code>testhelpers</code> / <code>examples</code> / <code>integration</code></td>
+                <td>v0.34.0&ndash;v0.38.7</td><td>No</td>
+                <td><span class="badge badge-low">N/A (flat LOC report, batch CLI)</span></td></tr>
+          </tbody>
+        </table>
+
+        <h2 id="fleet"><span class="num">05</span>The fleet rule &mdash; why these libraries, and not re-implementation</h2>
+        <div class="strengths">
+          <div class="strength">
+            <div class="check">+</div>
+            <div class="text">
+              <strong>The pins are current &mdash; the "should we upgrade?" answer is no.</strong>
+              <span>Both modloc pins equal the latest tags of both repos (v5.1.0, v0.38.7). The gap
+              to the future is untagged lib work, not stale pins.</span>
+            </div>
+          </div>
+          <div class="strength">
+            <div class="check">+</div>
+            <div class="text">
+              <strong>Adoption is idiomatic, not wrapped.</strong>
+              <span>modloc calls the libraries' own idioms (cmdguard generics + tags + Builder +
+              exit contract; go-output registry + blank imports + ColorMode). The only wrappers
+              are forced by lib holes, and each is marked FIX-IN-LIB rather than normalized
+              locally.</span>
+            </div>
+          </div>
+          <div class="strength">
+            <div class="check">+</div>
+            <div class="text">
+              <strong>176 go.mod consumers say these are the right houses.</strong>
+              <span>cmdguard 70, go-output 106 (cmdguard itself consumes go-output). Every
+              FIX-IN-LIB gap above is one patch that improves 70&ndash;106 projects at once;
+              the owner's rule &mdash; no per-project re-implementation of shared capability &mdash;
+              is exactly what the route table encodes. Re-implementing go-output's table or
+              cmdguard's flag parsing in modloc would trade collective improvement for a
+              private fork modloc maintains alone.</span>
+            </div>
+          </div>
+          <div class="strength">
+            <div class="check">+</div>
+            <div class="text">
+              <strong>The "should we NOT use them?" test fails on every axis.</strong>
+              <span>Domain fit (typed flags, exit-code contracts, byte-parity TSV, markdown/TSV/table
+              from one source), supply health (both repos active, tagged, documented, BuildFlow-gated),
+              and fleet gravity all favor staying. The only honest criticism &mdash; cmdguard's
+              missing root-run API &mdash; is a library feature request, not a replacement trigger.</span>
+            </div>
+          </div>
+        </div>
+
+        <h2 id="verify"><span class="num">06</span>How to verify</h2>
+        <div class="migration-step">
+          <div class="migration-num">1</div>
+          <div class="migration-content">
+            <h4>Re-derive every citation</h4>
+            <p>The sweep extracts every <code>path:line</code> cite from both reports and checks
+            file existence and line ranges against modloc and both library checkouts (self-tested
+            against planted defects: missing files, out-of-range lines, ambiguous basenames, URLs).</p>
+            <pre><code>python3 scripts/citation-sweep.py --self-test
+python3 scripts/citation-sweep.py \
+  --app /home/lars/projects/modloc \
+  --lib cmdguard=/home/lars/projects/cmdguard \
+  --lib go-output=/home/lars/projects/go-output \
+  docs/review/libs/cmdguard.md docs/review/libs/go-output.md   # exit 0 required</code></pre>
+          </div>
+        </div>
+        <div class="migration-step">
+          <div class="migration-num">2</div>
+          <div class="migration-content">
+            <h4>Re-count the scores</h4>
+            <p>Each report's inventory tables are the denominator. Count the Status column of the
+            capability inventory, subtract N/A rows, weight Fully=1 / Partial=0.5 / Missed=0 /
+            Misused=0, and compare to the derivation section (cmdguard 13.5/22 &rarr; 61;
+            go-output 13/21 &rarr; 71). The tables and the prose must agree.</p>
+            <pre><code>awk '/^## Capability inventory/,/^## Score derivation/' docs/review/libs/cmdguard.md \
+  | grep '^| ' | awk -F'|' '{print $3}' | sort | uniq -c</code></pre>
+          </div>
+        </div>
+        <div class="migration-step">
+          <div class="migration-num">3</div>
+          <div class="migration-content">
+            <h4>Re-derive the versions</h4>
+            <p>Tags sort lexicographically &mdash; always semver-sort. The pin-lag nuance is visible
+            from the consumer side:</p>
+            <pre><code>cd /home/lars/projects/cmdguard    &amp;&amp; git tag --list | grep -v / | sort -V | tail -3
+cd /home/lars/projects/go-output   &amp;&amp; git tag --list | grep -v / | sort -V | tail -3
+cd /home/lars/projects/modloc &amp;&amp; go list -m all | grep 'larsartmann/go-output'
+go mod graph | grep 'markdown@v0.38.7 github.com/larsartmann/go-output@'   # root v0.38.5 pin lag</code></pre>
+          </div>
+        </div>
+        <div class="migration-step">
+          <div class="migration-num">4</div>
+          <div class="migration-content">
+            <h4>Provenance</h4>
+            <p>Audited 2026-12-15 by two subagents (mindy-cmdguard-audit, saskia-go-output-audit,
+            glm-5.3-flash) against modloc @ <code>cb9faaa</code>, cmdguard HEAD <code>a0ee27d</code>
+            (tag <code>v5.1.0</code> @ <code>671c128b</code>), go-output HEAD <code>7bbbba0</code>
+            (tag <code>v0.38.7</code>). The orchestrator then ran the citation sweep, recounted both
+            scores (go-output 70&rarr;71 correction), executed 18 semantic spot-checks against the
+            cited regions, and replayed both verify blocks before this page was written.
+            The detailed reports are the source of truth:
+            <a href="cmdguard.md">cmdguard.md</a> &middot; <a href="go-output.md">go-output.md</a>.
+            Render trace of this page: <a href="index-screenshot.png">index-screenshot.png</a>.</p>
+          </div>
+        </div>
+
+        <footer class="footer">
+          Generated 2026-12-15 &middot; every claim cited to code or docs &middot; scores derived,
+          not judged &middot; fleet counts from a go.mod scan over ~/projects
+        </footer>
+      </main>
+    </div>
+
+    <!-- Progressive-enhancement scrollspy. Nav still works without JS via anchor links. -->
+    <script>
+      (function () {
+        if (!("IntersectionObserver" in window)) return;
+        var nav = document.querySelector("[data-nav]");
+        if (!nav) return;
+        var links = nav.querySelectorAll('a[href^="#"]');
+        var ids = Array.from(links).map(function (l) {
+          return l.getAttribute("href").slice(1);
+        });
+        var sections = ids
+          .map(function (id) {
+            return document.getElementById(id);
+          })
+          .filter(Boolean);
+        if (!sections.length) return;
+        var observer = new IntersectionObserver(
+          function (entries) {
+            entries.forEach(function (entry) {
+              if (entry.isIntersecting) {
+                links.forEach(function (link) {
+                  link.classList.toggle(
+                    "active",
+                    link.getAttribute("href") === "#" + entry.target.id,
+                  );
+                });
+              }
+            });
+          },
+          { rootMargin: "-80px 0px -60% 0px", threshold: 0 },
+        );
+        sections.forEach(function (s) {
+          observer.observe(s);
+        });
+      })();
+    </script>
+  </body>
+</html>

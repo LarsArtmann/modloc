@@ -169,3 +169,31 @@ BuildFlow's rule is fixed, filed, or recorded; these are recorded.
 - **`**/testdata/**` is excluded from dprint on purpose.**
   `describe.golden.json` is compared byte for byte; a formatter pass over
   it would fail the contract spec.
+
+## Library utilization audits (docs/review/libs/)
+
+- **The corpus lives at `docs/review/libs/`**: `cmdguard.md`,
+  `go-output.md`, `index.html` (the dashboard/index), and
+  `index-screenshot.png` (the render trace, replaced under the same name
+  when the page changes). Audited 2026-12-15: cmdguard/v5 @ v5.1.0 =
+  latest tag, score 61/100 moderate (UNDERUSED; the gap is cmdguard's own
+  untagged v5.2.0 backlog: root-run API, parse-error sentinel, testutil
+  harnesses — all already filed upstream in `TODO_LIST.md`); go-output @
+  v0.38.7 = latest tag, 71/100 high (ADOPTED; the one big gap is
+  per-column alignment in the dispatch layer, filed upstream). Re-audit
+  when either pin moves or cmdguard cuts v5.2.0.
+- **`scripts/citation-sweep.py` is the citation gate for those reports.**
+  It verifies every `path:line` cite (file + line range) against modloc
+  and both library checkouts; `--lib name=path@ref` pins the check to a
+  git ref, which matters because the cmdguard worktree was restructured
+  under the audit (staged `pkg/cmdguard/v5 → core` renames by another
+  session on 2026-12-15) — the audited refs are cmdguard `a0ee27d`,
+  go-output `7bbbba0`. Run `--self-test` in the same command chain after
+  every edit to the script.
+- **The go-output pin-lag nuance:** published `markdown@v0.38.7` still
+  requires the root module at v0.38.5, so `testhelpers` resolves at
+  v0.38.5 in modloc's graph. Test-only, never linked into the binary;
+  do not "fix" it from the consumer side.
+- **Fleet counts (go.mod scan, 2026-12-15):** cmdguard 70 consumers,
+  go-output 106; cmdguard itself consumes go-output. The audit's rule:
+  gaps route FIX-IN-LIB (file upstream), never per-project re-implementation.

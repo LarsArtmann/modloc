@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import re
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -52,7 +53,7 @@ def find_citations(text: str) -> list[tuple[str, int, int | None]]:
 
 
 class Resolver:
-    def __init__(self, app: Path, libs: dict[str, Path]):
+    def __init__(self, app: Path, libs: dict[str, tuple[Path, str | None]]):
         self.app = app
         self.libs = libs
 
@@ -62,11 +63,27 @@ class Resolver:
             return candidate
         if (self.app / candidate).exists():
             return self.app / candidate
-        for prefix, root in self.libs.items():
+        for prefix, (root, _ref) in self.libs.items():
             marked = prefix + "/"
             if cite.startswith(marked):
                 return root / candidate.relative_to(marked)
         return None
+
+    def git_lines(self, lib_prefix: str, rel: str) -> int | None:
+        """Line count of rel inside the lib checkout at its pinned ref, or None."""
+        root, ref = self.libs[lib_prefix]
+        if not ref:
+            return None
+        try:
+            out = subprocess.run(
+                ["git", "-C", str(root), "show", f"{ref}:{rel}"],
+                capture_output=True,
+                text=True,
+                check=True,
+            ).stdout
+        except (subprocess.CalledProcessError, OSError):
+            return None
+        return out.count("\n") + (0 if out.endswith("\n") else 1)
 
     def resolve_basename(self, cite: str) -> tuple[Path | None, int]:
         matches = sorted(
@@ -85,7 +102,7 @@ def check_report(report: Path, resolver: Resolver) -> list[str]:
     text = report.read_text(encoding="utf-8")
     for cite, start, end in find_citations(text):
         path = resolver.resolve(cite)
-        ambiguous = 0
+        ref_lines: int | None = None
         if path is None:
             path, ambiguous = resolver.resolve_basename(cite)
             if path is None:
@@ -97,25 +114,34 @@ def check_report(report: Path, resolver: Resolver) -> list[str]:
                 else:
                     problems.append(f"{report.name}: missing file for cite '{cite}'")
                 continue
-        if not path.is_file():
-            problems.append(f"{report.name}: cite '{cite}' is not a file ({path})")
-            continue
-        content = path.read_text(encoding="utf-8", errors="replace")
-        line_count = content.count("\n") + (
-            0 if content.endswith("\n") else 1
-        )
+        elif not path.is_file():
+            for prefix in resolver.libs:
+                if cite.startswith(prefix + "/"):
+                    ref_lines = resolver.git_lines(prefix, cite[len(prefix) + 1 :])
+                    break
+            if ref_lines is not None:
+                path = None
+            else:
+                problems.append(f"{report.name}: cite '{cite}' is not a file ({path})")
+                continue
+        if path is None:
+            line_count = ref_lines if ref_lines is not None else 0
+        else:
+            content = path.read_text(encoding="utf-8", errors="replace")
+            line_count = content.count("\n") + (0 if content.endswith("\n") else 1)
         upper = end if end is not None else start
         if end is not None and end < start:
             problems.append(f"{report.name}: reversed range in cite '{cite}'")
         if line_count < upper:
             problems.append(
                 f"{report.name}: cite '{cite}' needs line {upper} "
-                f"but {path} has {line_count} lines"
+                f"but has {line_count} lines"
+                + (" (at the pinned ref)" if path is None else f" ({path})")
             )
     return problems
 
 
-def run(app: Path, libs: dict[str, Path], reports: list[Path]) -> int:
+def run(app: Path, libs: dict[str, tuple[Path, str | None]], reports: list[Path]) -> int:
     resolver = Resolver(app, libs)
     all_problems: list[str] = []
     for report in reports:
@@ -164,7 +190,7 @@ def self_test() -> int:
             "Not a citation: `go test ./...` and https://example.com/x.md:9 stay out.\n",
             encoding="utf-8",
         )
-        if run(app, {"cmdguard": cmdguard, "go-output": go_output}, [good]) != 0:
+        if run(app, {"cmdguard": (cmdguard, None), "go-output": (go_output, None)}, [good]) != 0:
             print("self-test: good report failed")
             return 1
 
@@ -176,7 +202,7 @@ def self_test() -> int:
             "Lib-missing: cmdguard/pkg/nope.go:1.\n",
             encoding="utf-8",
         )
-        if run(app, {"cmdguard": cmdguard, "go-output": go_output}, [bad]) == 0:
+        if run(app, {"cmdguard": (cmdguard, None), "go-output": (go_output, None)}, [bad]) == 0:
             print("self-test: bad report passed")
             return 1
 
@@ -202,8 +228,10 @@ def main() -> int:
         "--lib",
         action="append",
         default=[],
-        metavar="NAME=PATH",
-        help="library checkout, repeatable (e.g. --lib cmdguard=~/projects/cmdguard)",
+        metavar="NAME=PATH[@GITREF]",
+        help="library checkout, repeatable; an @ref pins existence+line checks "
+        "to that git ref instead of the floating worktree "
+        "(e.g. --lib cmdguard=~/projects/cmdguard@a0ee27d)",
     )
     parser.add_argument(
         "--self-test",
@@ -217,12 +245,13 @@ def main() -> int:
     if not args.reports:
         parser.error("give at least one report (or --self-test)")
 
-    libs: dict[str, Path] = {}
+    libs: dict[str, tuple[Path, str | None]] = {}
     for entry in args.lib:
         name, _, path = entry.partition("=")
         if not name or not path:
-            parser.error(f"--lib wants NAME=PATH, got {entry!r}")
-        libs[name] = Path(path).expanduser().resolve()
+            parser.error(f"--lib wants NAME=PATH[@GITREF], got {entry!r}")
+        checkout, _, ref = path.partition("@")
+        libs[name] = (Path(checkout).expanduser().resolve(), ref or None)
 
     return run(args.app.resolve(), libs, [p for p in args.reports])
 
