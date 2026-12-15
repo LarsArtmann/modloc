@@ -60,7 +60,7 @@ What modloc deliberately does NOT wire: cmdguard's battery `doctor` is shadowed 
 | Typed CLI construction (`NewCLI` + `CLIOption`) | Fully Leveraged | internal/cli/cli.go:109-114 | cmdguard/pkg/cmdguard/v5/cli.go:166; FEATURES.md:31 |
 | Builder error collection (`NewBuilder`/`Try`/`Build`) | Fully Leveraged | internal/cli/cli.go:128-131 | FEATURES.md:35; cmdguard/pkg/cmdguard/v5/cli_builder.go |
 | Subcommand registration (`NewCommand`, `NoFlags`, `WithShort`) | Fully Leveraged | internal/cli/cli.go:121-126 | FEATURES.md:114,124 |
-| Root command as the worker (root-run support) | Missed Opportunity | internal/cli/cli.go:159-184 hand-sets Use/Example/Args/RunE; cobra import internal/cli/cli.go:15; STACK.md:31 "the two lines cmdguard does not wrap" | No root-handler API exists: `RootCommand()` is a plain accessor (cmdguard/pkg/cmdguard/v5/cli_accessors.go:27); middleware is extracted only inside `prepareCommand` for registered commands (cmdguard/pkg/cmdguard/v5/cli.go:483-487,519) |
+| Root command as the worker (root-run support) | Missed Opportunity | internal/cli/cli.go:159-184 hand-sets Use/Example/Args/RunE; cobra import internal/cli/cli.go:15; STACK.md:31 "the two lines cmdguard does not wrap" | No root-handler API exists: `RootCommand()` is a plain accessor (cmdguard/pkg/cmdguard/v5/cli_accessors.go:27); middleware is extracted only inside `prepareCommand` for registered commands (cmdguard/pkg/cmdguard/v5/cli.go:489-492,519) |
 | `ExecuteWithArgs` + `ExitCode` mapping | Fully Leveraged | internal/cli/cli.go:81,204 | cmdguard/pkg/cmdguard/v5/cli_errors_json.go:73 |
 | `NewExitError` custom exit codes | Fully Leveraged | internal/cli/cli.go:233-241 | cmdguard/pkg/cmdguard/v5/errors.go:234 |
 | Usage-error classification (sentinels for parse errors) | Partially Used | internal/cli/cli.go:216-231 checks `ErrFlagParseFailed`+`ErrInvalidEnum`; SetFlagErrorFunc tags pflag errors by hand (`:166-168`); AGENTS.md:133-135 | `PersistentPreRunE` wraps parse failures without a sentinel: `fmt.Errorf("parsing global flags: %w", err)` (cmdguard/pkg/cmdguard/v5/cli.go:337-343); unknown-flag errors never pass through it |
@@ -114,7 +114,7 @@ What modloc deliberately does NOT wire: cmdguard's battery `doctor` is shadowed 
 Ranked by impact x ease.
 
 1. **Root-run support in the library** (FIX-IN-LIB - highest impact).
-   - Lib offers: nothing. `RootCommand()` is a raw accessor (cmdguard/pkg/cmdguard/v5/cli_accessors.go:27); `extractMiddleware` is consulted only when a command is registered through `prepareCommand` (cmdguard/pkg/cmdguard/v5/cli.go:490,519); `WithExample`/`WithShort`/args validators are command options (README.md:533-556).
+   - Lib offers: nothing. `RootCommand()` is a raw accessor (cmdguard/pkg/cmdguard/v5/cli_accessors.go:27); `extractMiddleware` is consulted only when a command is registered through `prepareCommand` (cmdguard/pkg/cmdguard/v5/cli.go:489-492,519); `WithExample`/`WithShort`/args validators are command options (README.md:533-556).
    - modloc does instead: hand-sets `root.Use`, `root.Example`, `root.Args`, `root.SetFlagErrorFunc`, and `root.RunE` (internal/cli/cli.go:159-184), imports cobra for it (internal/cli/cli.go:15), and applies recovery twice (`:178-182` vs `:191`). STACK.md:31 documents the cobra dependency as "only for the two lines cmdguard does not wrap", and STACK.md:27's claim "cmdguard offers a root-run API without cobra types" is aspirational - verified false against the source.
    - Impact: removes modloc's only direct cobra import, the double recovery wiring, and the hand-rolled Use/Example/Args lines; one-command CLIs are the most common shape in a 70-consumer fleet, so every "the root is the tool" repo inherits the fix. Also unblocks flag-value/positional completion at the root (cmdguard's `WithCompletion` is likewise command-only).
    - Snippet (lib side):
@@ -130,7 +130,7 @@ Ranked by impact x ease.
 
 2. **Sentinel + class for flag-parse failures** (FIX-IN-LIB).
    - Lib offers: `ErrFlagParseFailed` and `ErrInvalidEnum` sentinels, a canonical fact table that feeds `classifyError`, `ErrorCode`, hints, and `ExitCodePolicy.ByClass` (cmdguard/pkg/cmdguard/v5/errors_facts.go:18-51; errors_exit_policy.go:64-72) - but pflag's unknown-flag and missing-value errors bypass the sentinel: they surface from cobra's own parse step or from `PersistentPreRunE`'s sentinel-free wrap `fmt.Errorf("parsing global flags: %w", err)` (cmdguard/pkg/cmdguard/v5/cli.go:337-343).
-   - modloc does instead: `SetFlagErrorFunc` wraps such errors with a local `errFlagUsage` sentinel (internal/cli/cli.go:166-168), and `isUsageError` maps three sources to exit 2 (internal/cli/cli.go:216-231). AGENTS.md:133-135 and TODO_LIST.md:93-95 document the workaround.
+   - modloc does instead: `SetFlagErrorFunc` wraps such errors with a local `errFlagUsage` sentinel (internal/cli/cli.go:166-168), and `isUsageError` maps three sources to exit 2 (internal/cli/cli.go:216-231). AGENTS.md:133-135 and TODO_LIST.md:94-96 document the workaround.
    - Impact: every fleet consumer wanting "usage error = 2, failure = 1" deletes a local tagging mechanism; with a class attached, modloc's whole contract becomes one option:
      ```go
      v5.WithExitCodePolicy(v5.ExitCodePolicy{ByClass: map[string]int{"flag": 2}})
