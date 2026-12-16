@@ -30,7 +30,7 @@ Consumer table rendered by go-output v0.38.7 (modloc, github.com/larsartmann/mod
 |------|-------------|------:|------:|--------:|------:|------:|
 ```
 
-`repo` (width 5): content cells ` repo  ` = 7 chars, separator `------` = 6. `files` (width 5, right-aligned): `------:` = 7 — matches, per the marker-slot accident. Valid GFM either way; cosmetic only (modloc's AGENTS.md records it as a known lib quirk).
+`repo` (width 5): content cells `repo` = 7 chars, separator `------` = 6. `files` (width 5, right-aligned): `------:` = 7 — matches, per the marker-slot accident. Valid GFM either way; cosmetic only (modloc's AGENTS.md records it as a known lib quirk).
 
 ## Fix
 

@@ -12,11 +12,11 @@ cmdguard supports subcommands end to end, but a root command that runs itself (`
 - The CLI-level middleware from `WithMiddleware` (`pkg/cmdguard/v5/cli_options.go:353`) is extracted in exactly one non-test place, inside `prepareCommand` (`pkg/cmdguard/v5/cli.go:490`, func at `:476`; definition at `:519`). The chain is built only inside a registered command's RunE (`pkg/cmdguard/v5/cli_command.go:270`). The root passes through neither.
 - `WithCompletion` is a `CommandOption` (`pkg/cmdguard/v5/command_options.go:183-187`), applied as `ValidArgsFunction` only for prepared commands (`pkg/cmdguard/v5/cli_command.go:121`). Nothing in the package sets `ValidArgsFunction` on the root.
 
-|                    | registered subcommand | root that runs itself |
-| ------------------ | --------------------- | --------------------- |
-| middleware chain   | yes                   | never                 |
-| shell completion   | yes                   | never                 |
-| cleanup hooks      | yes                   | yes                   |
+|                  | registered subcommand | root that runs itself |
+| ---------------- | --------------------- | --------------------- |
+| middleware chain | yes                   | never                 |
+| shell completion | yes                   | never                 |
+| cleanup hooks    | yes                   | yes                   |
 
 One nuance worth naming, because it is the precedent: cleanup hooks DO reach a self-running root — `applyCleanupHooks` wraps existing `RunE` across the whole tree including `wrap(cli.rootCmd)` (`pkg/cmdguard/v5/cli.go:576-621`, called from `Execute` at `:699`; proven by `TestWithCleanup_FiresForRootRunE`, `pkg/cmdguard/v5/cli_cleanup_test.go:215-240`). So the execute-time root-wrap seam already exists and works — the middleware chain and completion just don't use it.
 

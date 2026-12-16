@@ -40,10 +40,10 @@ The plain `string` kind is wired to the plain register func (`pkg/cmdguard/v5/ty
 
 Worse: the invalid-value error itself sends users to help. The `ErrInvalidEnum` fact hint is "use one of the allowed values listed in this flag's --help text" (`pkg/cmdguard/v5/errors_facts.go:47-51`). For string flags, help never lists them — the hint is wrong for exactly the flags that can produce the error.
 
-|                                 | `v5.Enum` field                 | plain `string` + `values:`              |
-| ------------------------------- | ------------------------------- | --------------------------------------- |
-| validated against `tag.Values`  | yes                             | yes (`flags.go:226`, `:262-277`)        |
-| values shown in `--help`        | yes ("(one of: ...)" `type_codec_custom.go:19-25`) | no (`type_codec.go:29-33`)       |
+|                                | `v5.Enum` field                                    | plain `string` + `values:`       |
+| ------------------------------ | -------------------------------------------------- | -------------------------------- |
+| validated against `tag.Values` | yes                                                | yes (`flags.go:226`, `:262-277`) |
+| values shown in `--help`       | yes ("(one of: ...)" `type_codec_custom.go:19-25`) | no (`type_codec.go:29-33`)       |
 
 ## What consumers do instead (modloc)
 

@@ -19,12 +19,12 @@ fatal: path 'pkg/testutil/describe_golden.go' exists on disk, but not in 'v5.1.0
 
 Both refs, pinned:
 
-| `pkg/testutil/`                       | v5.1.0 = `671c128b` (2026-11-11) | master = `a0ee27d` (2026-12-10)                                     |
-| ------------------------------------- | -------------------------------- | ------------------------------------------------------------------- |
-| `describe_golden.go` (112 lines)      | missing                          | `AssertDescribeContract`, `RegisterUpdateGoldensFlag`, `DescribeContractFromBinary` |
-| `exitcode.go` (308 lines)             | missing                          | `AssertExitMatrix`, `AssertExitMatrixGolden`, `RunBinary`, `AssertFailureModesExitNonZero` |
-| `dead_sentinels.go` (375 lines)       | missing                          | `FindDeadSentinels`                                                 |
-| `panic_test_helpers.go`               | present                          | present (unchanged)                                                 |
+| `pkg/testutil/`                  | v5.1.0 = `671c128b` (2026-11-11) | master = `a0ee27d` (2026-12-10)                                                            |
+| -------------------------------- | -------------------------------- | ------------------------------------------------------------------------------------------ |
+| `describe_golden.go` (112 lines) | missing                          | `AssertDescribeContract`, `RegisterUpdateGoldensFlag`, `DescribeContractFromBinary`        |
+| `exitcode.go` (308 lines)        | missing                          | `AssertExitMatrix`, `AssertExitMatrixGolden`, `RunBinary`, `AssertFailureModesExitNonZero` |
+| `dead_sentinels.go` (375 lines)  | missing                          | `FindDeadSentinels`                                                                        |
+| `panic_test_helpers.go`          | present                          | present (unchanged)                                                                        |
 
 `describe_golden.go` landed post-tag in `39be10c` ("feat: add the describe-contract snapshot harness for consumer CLIs").
 

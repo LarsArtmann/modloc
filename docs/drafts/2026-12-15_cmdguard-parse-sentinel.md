@@ -35,13 +35,13 @@ Unknown-flag and missing-value errors fail even earlier, inside cobra's own pars
 
 Result per failure mode:
 
-| failure                        | sentinel in chain      | class     | exit under `{"flag": 2}` |
-| ------------------------------ | ---------------------- | --------- | ------------------------ |
-| missing required flag          | `ErrRequiredFlag`      | `flag`    | 2                        |
-| invalid enum value             | `ErrInvalidEnum`       | `flag`    | 2                        |
-| unknown flag                   | none                   | `unknown` | 1                        |
-| `--flag` without value         | none                   | `unknown` | 1                        |
-| value conversion in ParseFlags | none (sentinel-free wrap) | `unknown` | 1                     |
+| failure                        | sentinel in chain         | class     | exit under `{"flag": 2}` |
+| ------------------------------ | ------------------------- | --------- | ------------------------ |
+| missing required flag          | `ErrRequiredFlag`         | `flag`    | 2                        |
+| invalid enum value             | `ErrInvalidEnum`          | `flag`    | 2                        |
+| unknown flag                   | none                      | `unknown` | 1                        |
+| `--flag` without value         | none                      | `unknown` | 1                        |
+| value conversion in ParseFlags | none (sentinel-free wrap) | `unknown` | 1                        |
 
 The most common usage errors are exactly the ones the documented mapping cannot reach — rung 6, "anything else -> 1" (`docs/EXIT_CODES.md:20-21` @ a0ee27d). They also get no `Hint:` line, since hints fire only on classified errors (`pkg/cmdguard/v5/errors_facts.go:440-451` @ a0ee27d).
 
