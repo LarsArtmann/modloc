@@ -25,7 +25,7 @@ set -uo pipefail
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 SYSTEM="$(uname -m)-$(uname -s | tr '[:upper:]' '[:lower:]')"
 WORK="$(mktemp -d "${XDG_CACHE_HOME:-$HOME/.cache}/modloc-negative.XXXXXX")"
-[ "${KEEP:-0}" = "1" ] || trap 'rm -rf "$WORK"' EXIT
+[ "${KEEP:-0}" = "1" ] || trap 'trash "$WORK"' EXIT
 
 FILTER="${CASES:-}"
 

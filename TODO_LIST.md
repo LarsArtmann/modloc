@@ -100,27 +100,52 @@ row was verified in modloc's tree; none is in the other repository's
       Filed 2026-12-15 as cmdguard#42 (draft:
       `docs/drafts/2026-12-15_cmdguard-root-run-api.md`, checker-clean,
       facts re-verified at ref `a0ee27d`).
-- [ ] (repo: cmdguard) Help hides the allowed values of a `string` flag with
+- [x] (repo: cmdguard) Help hides the allowed values of a `string` flag with
       a `values` tag, while the enum error's hint points at that help.
-- [ ] (repo: cmdguard) Unknown-flag and missing-value errors leave
+      Filed 2026-12-15 as cmdguard#43 (draft:
+      `docs/drafts/2026-12-15_cmdguard-values-help.md`, checker-clean,
+      facts re-verified at ref `a0ee27d`).
+- [x] (repo: cmdguard) Unknown-flag and missing-value errors leave
       `ExecuteWithArgs` without a sentinel, so consumers exit 1 for a usage
       error unless they install a `FlagErrorFunc`.
-- [ ] (repo: cmdguard) `testutil.AssertDescribeContract` is not in the
+      Filed 2026-12-15 as cmdguard#44 — the audit's ask narrowed during
+      verification: `ErrFlagParseFailed` and the `{"flag": 2}` policy class
+      already exist at ref `a0ee27d`, but the two runtime parse paths never
+      wrap with it (draft:
+      `docs/drafts/2026-12-15_cmdguard-parse-sentinel.md`, checker-clean).
+- [x] (repo: cmdguard) `testutil.AssertDescribeContract` is not in the
       published v5.1.0 module, while the cmdguard skill tells consumers it
-      is.
+      is. Filed 2026-12-15 as cmdguard#45 (draft:
+      `docs/drafts/2026-12-15_cmdguard-testutil-publish.md`,
+      checker-clean; verification proved the harnesses exist only at ref
+      `a0ee27d`, are root-module, and the pending `[5.2.0]` CHANGELOG
+      already lists them — the ask is cutting the tag plus
+      error-returning variants).
 - [ ] (repo: BuildFlow) The result cache replays a finding whose cause is
       fixed (`securitymd`), and `buildflow --fix` runs the dependency update.
-- [ ] (repo: go-output) The Markdown table separator row is one character
-      narrower than its columns.
-- [ ] (repo: go-output) The dispatch layer cannot carry per-column
+- [x] (repo: go-output) The Markdown table separator row is one character
+      narrower than its columns. Filed 2026-12-15 as go-output#41 (draft:
+      `docs/drafts/2026-12-15_go-output-separator.md`, checker-clean;
+      verification scoped the claim: left-aligned columns only —
+      right-aligned come out exact, centered overshoot by one).
+- [x] (repo: go-output) The dispatch layer cannot carry per-column
       alignment: `RenderOptions` is `{Title, Writer, ColorMode}` and the
       terminal table's style function discards the column it is handed
       (`table/table.go:160`), so consumers hand-pad numeric cells
       (docs/review/libs/go-output.md, gap 1: land
       `RenderOptions.Alignments` in the table and markdown marshalers).
-- [ ] (repo: go-output) serialization registers unknown-renderers for
+      Filed 2026-12-15 as go-output#39 (draft:
+      `docs/drafts/2026-12-15_go-output-alignment.md`, checker-clean,
+      facts re-verified at ref `7bbbba0`; the `Alignment` enum lives
+      markdown-only and must be promoted to root — markdown imports root,
+      so root cannot import it).
+- [x] (repo: go-output) serialization registers unknown-renderers for
       JSON, YAML and TOML but not JSONL (docs/review/libs/go-output.md,
-      gap 3 rider).
+      gap 3 rider). Filed 2026-12-15 as go-output#40 (draft:
+      `docs/drafts/2026-12-15_go-output-jsonl.md`, checker-clean;
+      verification sharpened the premise: jsonl is a registered format
+      that hard-errors at `RenderUnknown` rather than silently
+      mis-rendering).
 - [ ] (repo: crush-config) Add the lessons to `references/lessons.md`: the
       auto-commit daemon's hook reformats between read and write; a spec
       that depends on an external tool's order is flaky; a root command
