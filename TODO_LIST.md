@@ -61,12 +61,18 @@ Ordered by impact; every row was open in the tree on 2026-11-27.
 - [ ] **`internal/cli` coverage gap.** 88.7 %; the uncovered lines are the
       construction-error branch of `Run` (`internal/cli/cli.go`). Cover it
       or record why not.
-- [ ] **A registration guard over the load-bearing blank imports.** The
+- [x] **A registration guard over the load-bearing blank imports.** The
       TSV byte-parity contract depends on `_ "go-output/delimited"` and
       `_ "go-output/table"` staying imported (internal/render/render.go);
       today only comments protect them. Add a spec asserting
       `output.RegisteredTableMarshalFormats()` covers table, tsv and csv
-      (docs/review/libs/go-output.md, gap 2).
+      (docs/review/libs/go-output.md, gap 2). Landed 2026-12-15 as
+      `internal/render/registration_test.go`: dispatches all six concrete
+      formats through the real `render.Write` and asserts success +
+      non-empty output (stronger than the proposed API-level assertion;
+      `RegisteredTableMarshalFormats()` exists but the dispatch failure
+      names the missing format). Bite-proved: removing the table blank
+      import fails exactly the table entries; reverted cleanly.
 - [ ] **Coverage floor in the verdict.** `scripts/coverage-floor.sh` runs
       in CI only; wire it into BuildFlow once it can run repo scripts, so
       the local verdict carries it too.
