@@ -70,10 +70,12 @@ Ordered by impact; every row was open in the tree on 2026-11-27.
 - [ ] **Coverage floor in the verdict.** `scripts/coverage-floor.sh` runs
       in CI only; wire it into BuildFlow once it can run repo scripts, so
       the local verdict carries it too.
-- [ ] **GO-2026-6859.** `govulncheck` reports it against the Go 1.27.3
+- [x] **GO-2026-6859.** `govulncheck` reported it against the Go 1.27.3
       standard library (`net/http` server code modloc never runs); Go 1.27.4
-      fixes it. Re-run `buildflow -s govulncheck` once nixpkgs ships 1.27.4
-      and drop the note from `AGENTS.md`.
+      fixed it. Resolved 2026-12-15: `buildflow -s govulncheck` on the
+      1.27.4 toolchain no longer reports it; the `AGENTS.md` note was
+      rewritten for the two successors (GO-2026-7052, GO-2026-7038, fixed
+      in 1.27.5).
 - [ ] **README sample.** Once `v0.1.0` exists, show a versioned install
       (`nix run github:LarsArtmann/modloc/v0.1.0`); today the example
       tracks `master`.
@@ -93,8 +95,11 @@ Workarounds live in `AGENTS.md`; the causes belong in the libraries. Each
 row was verified in modloc's tree; none is in the other repository's
 `TODO_LIST.md`. Run the verify-before-filing and github-voice skills first.
 
-- [ ] (repo: cmdguard) A root command that runs itself bypasses the
+- [x] (repo: cmdguard) A root command that runs itself bypasses the
       middleware chain: `WithMiddleware` does not reach `RootCommand().RunE`.
+      Filed 2026-12-15 as cmdguard#42 (draft:
+      `docs/drafts/2026-12-15_cmdguard-root-run-api.md`, checker-clean,
+      facts re-verified at ref `a0ee27d`).
 - [ ] (repo: cmdguard) Help hides the allowed values of a `string` flag with
       a `values` tag, while the enum error's hint points at that help.
 - [ ] (repo: cmdguard) Unknown-flag and missing-value errors leave
