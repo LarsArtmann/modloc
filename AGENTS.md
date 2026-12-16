@@ -111,10 +111,13 @@ BuildFlow's rule is fixed, filed, or recorded; these are recorded.
   help and error screen is fang's: cmdguard renders through fang by
   default. The direct cobra import exists for the two lines of the root
   command cmdguard does not wrap.
-- **govulncheck (1: GO-2026-6859).** A `net/http` server race in the Go
-  1.27.3 standard library, fixed in 1.27.4. modloc starts no HTTP server;
-  the only trace govulncheck prints runs from `exec.Cmd.Start`. Goes away
-  when nixpkgs ships 1.27.4.
+- **govulncheck (2: GO-2026-7052, GO-2026-7038).** `net/http` ReverseProxy
+  trailer CPU and `encoding/json/v2` error-memory, both standard library,
+  both fixed in Go 1.27.5. modloc starts no HTTP server and marshals (never
+  decodes) JSON on those traces; every printed trace is package-graph
+  reachability through `fmt.Fprintf`/`json.Marshal` in `cli.Build`. GO-2026-6859
+  (the older entry) is resolved: the toolchain is 1.27.4 (verified
+  2026-12-15). These two go away when nixpkgs ships 1.27.5.
 - **golangci-lint-auto-configure (1: "gohumanize is recommended, not in
   golangci-lint v2.15.0").** BuildFlow runs it as its own step,
   `go-humanize-linter`; it passes.
