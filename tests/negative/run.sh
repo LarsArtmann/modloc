@@ -130,6 +130,7 @@ case_paths_checked_one_by_one() {
 		internal/cli/scan.go \
 		$'\terr = validateRepositories(repos)\n\tif err != nil {\n\t\treturn err\n\t}\n' \
 		'<DELETE>' \
+		internal/cli/scan.go \
 		$'\tfor _, repo := range repos {\n\t\treport, scanErr :=' \
 		$'\tfor _, repo := range repos {\n\t\tif err := validateRepositories([]string{repo}); err != nil {\n\t\t\treturn err\n\t\t}\n\n\t\treport, scanErr :='
 }
