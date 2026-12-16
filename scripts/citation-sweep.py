@@ -89,8 +89,7 @@ class Resolver:
         matches = sorted(
             p
             for p in self.app.rglob("*")
-            if p.is_file()
-            and p.relative_to(self.app).as_posix().endswith("/" + cite)
+            if p.is_file() and p.relative_to(self.app).as_posix().endswith("/" + cite)
         )
         if len(matches) == 1:
             return matches[0], 1
@@ -141,7 +140,9 @@ def check_report(report: Path, resolver: Resolver) -> list[str]:
     return problems
 
 
-def run(app: Path, libs: dict[str, tuple[Path, str | None]], reports: list[Path]) -> int:
+def run(
+    app: Path, libs: dict[str, tuple[Path, str | None]], reports: list[Path]
+) -> int:
     resolver = Resolver(app, libs)
     all_problems: list[str] = []
     for report in reports:
@@ -190,7 +191,14 @@ def self_test() -> int:
             "Not a citation: `go test ./...` and https://example.com/x.md:9 stay out.\n",
             encoding="utf-8",
         )
-        if run(app, {"cmdguard": (cmdguard, None), "go-output": (go_output, None)}, [good]) != 0:
+        if (
+            run(
+                app,
+                {"cmdguard": (cmdguard, None), "go-output": (go_output, None)},
+                [good],
+            )
+            != 0
+        ):
             print("self-test: good report failed")
             return 1
 
@@ -202,7 +210,14 @@ def self_test() -> int:
             "Lib-missing: cmdguard/pkg/nope.go:1.\n",
             encoding="utf-8",
         )
-        if run(app, {"cmdguard": (cmdguard, None), "go-output": (go_output, None)}, [bad]) == 0:
+        if (
+            run(
+                app,
+                {"cmdguard": (cmdguard, None), "go-output": (go_output, None)},
+                [bad],
+            )
+            == 0
+        ):
             print("self-test: bad report passed")
             return 1
 
