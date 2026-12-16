@@ -40,13 +40,20 @@ Ordered by impact; every row was open in the tree on 2026-11-27.
 - [ ] **First CI run.** `.forgejo/workflows/ci.yml` is hermetic Nix and its
       commits are on `origin`; no run has been seen. Confirm on Forgejo that
       the runs on the native runner pass.
-- [ ] **Bite-proof harness, one stale case.** `tests/negative/run.sh` has 14
+- [x] **Bite-proof harness, one stale case.** `tests/negative/run.sh` has 14
       cases; `cli/paths_checked_one_by_one` reports ANCHOR on 2026-11-27
       (run with `KEEP=1` to read its log), and the two `SLOW=1` cases
       (`package_without_the_scc_wrapper`, `package_without_its_version_stamp`)
-      have not been run.
-- [ ] **`rm -rf` in the harness.** `tests/negative/run.sh` removes its
-      scratch copy with `rm -rf`; the house rule is `trash`.
+      have not been run. Fixed 2026-12-15: the case was malformed since the
+      harness's birth commit `bea5001` — its `breaks` list gave one file for
+      TWO mutations (5 args), so `apply` hit unbound `MUTATIONS[5]` under
+      `set -u` and the case fell to ANCHOR. The file is now repeated for two
+      well-formed triples; all 12 mutations bit (`bash tests/negative/run.sh`
+      exit 0, twice). The two `SLOW=1` cases remain unrun.
+- [x] **`rm -rf` in the harness.** `tests/negative/run.sh` removes its
+      scratch copy with `rm -rf`; the house rule is `trash`. Fixed
+      2026-12-15: the trap is now `trash "$WORK"` (trash-cli on PATH),
+      `KEEP=1` still sets no trap; double-run green.
 - [ ] **The unreadable-subtree leg through the built binary.**
       `tests/package-runtime.sh` has a leg for a directory the user cannot
       read that reports VACUOUS when the sandbox cannot provide one;
