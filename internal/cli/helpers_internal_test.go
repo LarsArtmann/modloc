@@ -2,20 +2,10 @@ package cli
 
 import (
 	"os"
-	"testing"
 
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
 )
-
-// TestCliInternals runs the white-box specs below as their own binary:
-// the package's public specs live in package cli_test next door.
-func TestCliInternals(t *testing.T) {
-	t.Parallel()
-
-	RegisterFailHandler(Fail)
-	RunSpecs(t, "modloc Command Line Internals Suite")
-}
 
 // The specs here are white-box on purpose: the branches they cover are the
 // defensive error paths of pure helpers that the public CLI cannot reach
