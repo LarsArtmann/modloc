@@ -268,7 +268,7 @@ def main() -> int:
         checkout, _, ref = path.partition("@")
         libs[name] = (Path(checkout).expanduser().resolve(), ref or None)
 
-    return run(args.app.resolve(), libs, [p for p in args.reports])
+    return run(args.app.resolve(), libs, [*args.reports])
 
 
 if __name__ == "__main__":
