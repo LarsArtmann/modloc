@@ -88,3 +88,4 @@ cython_debug/
 .coverage
 htmlcov/
 # <<< buildflow-managed (.gitignore) <<<
+screenshot/repos/

@@ -200,3 +200,8 @@ BuildFlow's rule is fixed, filed, or recorded; these are recorded.
 - **Fleet counts (go.mod scan, 2026-12-15):** cmdguard 70 consumers,
   go-output 106; cmdguard itself consumes go-output. The audit's rule:
   gaps route FIX-IN-LIB (file upstream), never per-project re-implementation.
+- **The dashboard screenshot is untracked on purpose.** A refresh that
+  re-captures `index-screenshot.png` must NOT `git add` it: BuildFlow's
+  binary-check (BC001) errors on any tracked binary, so the gate went red
+  until it was untracked on 2026-12-15. The file stays beside the
+  dashboard; `index.html`'s provenance section names it without linking.
