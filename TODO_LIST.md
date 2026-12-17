@@ -62,13 +62,26 @@ Ordered by impact; every row was open in the tree on 2026-11-27.
       package check: passed" with no VACUOUS line, so the sandbox provides
       the mode-000 directory and the skip notice was asserted against the
       wrapped binary (`nix flake check` all green the same day).
-- [ ] **Home Manager module against the real Home Manager.**
+- [x] **Home Manager module against the real Home Manager.**
       `tests/modules.nix` evaluates `homeManagerModules.modloc` against a
       stub that declares `home.packages` only; Home Manager is not a flake
-      input.
-- [ ] **Review `.golangci.yml` setting by setting.** The file is inherited
+      input. Recorded NOT-WORTH 2026-12-15: the module's entire surface is
+      12 option lines plus `home.packages = [ cfg.package ]`
+      (`deploy/home-manager/modloc.nix`), which is exactly what the stub
+      exercises; real-HM evaluation would add a fleet-weight flake input for
+      zero new assertion power. Re-open only if the module grows
+      HM-specific behavior (session files, xdg, program settings).
+- [x] **Review `.golangci.yml` setting by setting.** The file is inherited
       from google-domain-detector (funlen, gosec excludes, `varnamelen`,
       `tagalign`); lint passes, the fit for modloc was never checked.
+      Reviewed 2026-12-15, three changes: the dead `goexperiment.*`
+      build-tags dropped (zero files use them); the gosec excludes G304/G115
+      dropped (probed `--no-config`: production is clean without them, the
+      only findings were test-helper G204/G304/G302/G306 already excluded by
+      the `_test.go` rule); the complexity trio + funlen kept with a comment
+      naming them inherited headroom policy, not active constraints.
+      `tagalign`/`tagliatelle`/`varnamelen` already carried policy comments;
+      full lint green after the drops.
 - [x] **`internal/cli` coverage gap.** 88.7 %; the uncovered lines are the
       construction-error branch of `Run` (`internal/cli/cli.go`). Resolved
       2026-12-15, both halves: `internal/cli/helpers_internal_test.go`
@@ -120,9 +133,14 @@ Ordered by impact; every row was open in the tree on 2026-11-27.
       FULLY_FUNCTIONAL / PARTIALLY_FUNCTIONAL / DEMAND_GATED, written while
       refreshing the file's counts (168 specs, 95.5 %) and the harness row
       against today's runs.
-- [ ] **Annotate the reports this work resolves** (repo: nixos-modules):
+- [x] **Annotate the reports this work resolves** (repo: nixos-modules):
       `docs/status/2026-11-26_17-53_modloc-*.md`, section f, rows 1, 2, 3,
-      25 and the modloc half of 31.
+      25 and the modloc half of 31. Annotated 2026-12-15 via the
+      docs-health writer, and six more rows the same session resolved with
+      hard evidence (15, 16, 17, 18, 19, 21, 26, 27 — the filed cmdguard
+      and go-output issues, the harness repair, the runtime leg, the
+      coverage gap); rows 20 and 22 stay bare (not done). check-rows
+      complete over the file.
 
 ## File upstream
 
