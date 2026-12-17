@@ -88,7 +88,15 @@ Ordered by impact; every row was open in the tree on 2026-11-27.
       import fails exactly the table entries; reverted cleanly.
 - [ ] **Coverage floor in the verdict.** `scripts/coverage-floor.sh` runs
       in CI only; wire it into BuildFlow once it can run repo scripts, so
-      the local verdict carries it too.
+      the local verdict carries it too. Probed 2026-12-15 against
+      BuildFlow `b4156bb`: still impossible — the 154-step catalog has no
+      repo-script or custom step; `test-coverage` runs `-coverprofile`
+      with no threshold in its provider (`tools/providers/test_runner.go`);
+      `go-tool-run` only runs go.mod `tool` directives (a bash floor does
+      not qualify, and wrapping the script in a declared Go tool is
+      dependency weight for a floor CI already enforces). Re-probe when
+      BuildFlow grows a script step. Floor verified green by hand the same
+      day: internal/cli 92.5 % (was 88.7 %), repo floor 80 %.
 - [x] **GO-2026-6859.** `govulncheck` reported it against the Go 1.27.3
       standard library (`net/http` server code modloc never runs); Go 1.27.4
       fixed it. Resolved 2026-12-15: `buildflow -s govulncheck` on the
