@@ -65,9 +65,15 @@ Ordered by impact; every row was open in the tree on 2026-11-27.
 - [ ] **Review `.golangci.yml` setting by setting.** The file is inherited
       from google-domain-detector (funlen, gosec excludes, `varnamelen`,
       `tagalign`); lint passes, the fit for modloc was never checked.
-- [ ] **`internal/cli` coverage gap.** 88.7 %; the uncovered lines are the
-      construction-error branch of `Run` (`internal/cli/cli.go`). Cover it
-      or record why not.
+- [x] **`internal/cli` coverage gap.** 88.7 %; the uncovered lines are the
+      construction-error branch of `Run` (`internal/cli/cli.go`). Resolved
+      2026-12-15, both halves: `internal/cli/helpers_internal_test.go`
+      (white-box, package `cli`) covers the reachable defensive branches —
+      `parseOptions`' three flag-naming error wraps and `isTerminal`'s
+      stat-error path, both now 100 %, package at 92.5 %. `Run`'s
+      construction-error branch itself stays uncovered BY DESIGN and the
+      spec's comment records why: `Build`'s inputs are consts, so no test
+      can fail it without changing production code.
 - [x] **A registration guard over the load-bearing blank imports.** The
       TSV byte-parity contract depends on `_ "go-output/delimited"` and
       `_ "go-output/table"` staying imported (internal/render/render.go);
