@@ -15,3 +15,4 @@ Reports of sessions that run here go into this directory, named
 ## Reports in this directory
 
 - [2026-11-27 11:52: docs-health audit, two red Nix checks fixed, harvest](2026-11-27_11-52_docs-health-audit-two-red-nix-checks-fixed-harvest.md)
+- [2026-12-17 11:03: library-leverage execution — audit filed, contracts hardened, gate green](2026-12-17_11-03_library-leverage-execution-audit-filed-gate-green.md)
