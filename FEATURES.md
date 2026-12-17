@@ -1,17 +1,29 @@
 # Features
 
 Honest inventory of what modloc does, by status. The source of truth is the
-code; every row says where it lives and what proves it. There is no
-BROKEN, PARTIALLY_FUNCTIONAL or DISABLED row: every shipped feature passed
-its specs and its Nix checks when this list was refreshed; the one
-PARTIALLY_FUNCTIONAL row is the bite-proof harness, with its gap named.
+code; every row says where it lives and what proves it. The status legend
+under the count defines every word the section headers use.
 
-**Last refreshed:** 2026-11-27 · Crush (glm-5.4) docs-health audit · basis:
-`go test ./...` with coverage, `nix flake check`, and the built binary run in
-every format.
+**Last refreshed:** 2026-12-15 · library-utilization execution session · basis:
+`go test ./...` with coverage, `nix flake check` (all checks passed), a full
+bite-proof harness run, and the built binary run in every format.
 
-Test count: 157 specs (Ginkgo, black-box), covering 94.4 % of the
+Test count: 168 specs (Ginkgo, black-box), covering 95.5 % of the
 statements. `bash scripts/test-count.sh` checks the first number.
+
+## Status legend
+
+- **FULLY_FUNCTIONAL** — shipped and proved: its specs and Nix checks pass
+  against the current tree, and the row names where it lives and what
+  proves it.
+- **PARTIALLY_FUNCTIONAL** — shipped with a named gap: the row says exactly
+  what remains unverified and links the TODO_LIST.md row that tracks it.
+- **DEMAND_GATED** — built and working, but held until someone asks for it:
+  an owner decision, not a defect.
+
+There is no BROKEN or DISABLED row: every shipped feature passed its specs
+and its Nix checks when this list was refreshed; the one
+PARTIALLY_FUNCTIONAL row is the bite-proof harness, with its gap named.
 
 ## FULLY_FUNCTIONAL
 
@@ -47,7 +59,7 @@ statements. `bash scripts/test-count.sh` checks the first number.
 - Notices on stderr, never on stdout: an empty scan (with the command that
   finds the other language) and unreadable directories.
 - A crash inside the counter is reported as a failure, not a stack trace.
-- `internal/cli` (64 specs, 88.7 %), including specs that build the binary
+- `internal/cli` (69 specs, 92.5 %), including specs that build the binary
   and run it as a process with the real `scc`.
 
 ### Output
@@ -57,7 +69,9 @@ statements. `bash scripts/test-count.sh` checks the first number.
   right-aligned, a `TOTAL` row.
 - `tsv`, `csv`, `json`, `jsonl`: exact numbers, no summary row, no escape
   codes; JSON counts are numbers.
-- `internal/render` (36 specs, 100 %).
+- `internal/render` (42 specs, 100 %), including a registration guard that
+  dispatches every concrete format through the real writer so a removed
+  blank import fails a spec instead of a user's run.
 
 ### Packaging
 
@@ -79,9 +93,10 @@ statements. `bash scripts/test-count.sh` checks the first number.
 
 - The bite-proof harness `tests/negative/run.sh`: each case breaks one
   contract in a copy of the tree and requires the matching spec or check to
-  fail. 14 cases; a run on 2026-11-27 took the 12 fast ones, 11 bit and
-  `cli/paths_checked_one_by_one` reported ANCHOR (the spec it expected to
-  fail did not); the two `SLOW=1` cases were not run.
+  fail. 14 cases; all 12 fast ones bit on 2026-12-15 (twice, green) after
+  the malformed `cli/paths_checked_one_by_one` case was repaired. The gap:
+  the two `SLOW=1` cases (a package built without the `scc` wrapper, and
+  without its version stamps) have never been run.
 
 ## DEMAND_GATED
 

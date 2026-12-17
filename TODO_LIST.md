@@ -54,10 +54,14 @@ Ordered by impact; every row was open in the tree on 2026-11-27.
       scratch copy with `rm -rf`; the house rule is `trash`. Fixed
       2026-12-15: the trap is now `trash "$WORK"` (trash-cli on PATH),
       `KEEP=1` still sets no trap; double-run green.
-- [ ] **The unreadable-subtree leg through the built binary.**
+- [x] **The unreadable-subtree leg through the built binary.**
       `tests/package-runtime.sh` has a leg for a directory the user cannot
       read that reports VACUOUS when the sandbox cannot provide one;
-      confirm whether it runs or skips inside `nix build`.
+      confirmed 2026-12-15 it RUNS inside `nix build`: the
+      `checks.package-runtime` derivation's log shows the final "modloc
+      package check: passed" with no VACUOUS line, so the sandbox provides
+      the mode-000 directory and the skip notice was asserted against the
+      wrapped binary (`nix flake check` all green the same day).
 - [ ] **Home Manager module against the real Home Manager.**
       `tests/modules.nix` evaluates `homeManagerModules.modloc` against a
       stub that declares `home.packages` only; Home Manager is not a flake
@@ -109,9 +113,13 @@ Ordered by impact; every row was open in the tree on 2026-11-27.
 - [ ] **The harness in CI.** `tests/negative/run.sh` runs locally only;
       add its fast cases to `.forgejo/workflows/ci.yml` once the stale case
       is fixed and the run time is known.
-- [ ] **A status legend in `FEATURES.md`.** `docs-gates` skips its
+- [x] **A status legend in `FEATURES.md`.** `docs-gates` skips its
       vocabulary gate for FEATURES.md ("no status legend section, not
       judged"); a legend section lets the gate check the status words.
+      Added 2026-12-15: a `## Status legend` section defining
+      FULLY_FUNCTIONAL / PARTIALLY_FUNCTIONAL / DEMAND_GATED, written while
+      refreshing the file's counts (168 specs, 95.5 %) and the harness row
+      against today's runs.
 - [ ] **Annotate the reports this work resolves** (repo: nixos-modules):
       `docs/status/2026-11-26_17-53_modloc-*.md`, section f, rows 1, 2, 3,
       25 and the modloc half of 31.
