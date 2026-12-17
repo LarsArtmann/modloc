@@ -2,11 +2,6 @@ version: "2"
 run:
   timeout: 5m
   go: "1.27"
-  build-tags:
-    - goexperiment.arenas
-    - goexperiment.goroutineleakprofile
-    - goexperiment.runtimesecret
-    - goexperiment.simd
   allow-parallel-runners: true
   allow-serial-runners: true
   issues-exit-code: 1
@@ -115,6 +110,9 @@ linters:
     - wsl_v5
     - zerologlint
   settings:
+    # Inherited fleet posture (google-domain-detector): the complexity trio
+    # and funlen are no-ops on this tree (largest function ~100 lines) and
+    # stay as headroom policy, not as active constraints.
     cyclop:
       max-complexity: 12
     funlen:
@@ -136,10 +134,10 @@ linters:
       min-complexity: 20
     gomoddirectives:
       replace-local: true
-    gosec:
-      excludes:
-        - G304
-        - G115
+    # Excludes dropped 2026-12-15 (setting-by-setting review): production
+    # code is clean under gosec without them (probed with --no-config; the
+    # only findings were test-helper G204/G304/G302/G306, already excluded
+    # by the _test.go rule below).
     ireturn:
       allow:
         - error
