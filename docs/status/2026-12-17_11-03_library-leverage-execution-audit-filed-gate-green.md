@@ -3,13 +3,14 @@
 **Created:** 2026-12-17 11:03 · Crush session (main glm-5.3-flash; 9 z.ai subagents until the 5-hour pool died mid-run, then solo) · backlog basis: the 2026-12-15 Pareto plan (`docs/planning/2026-12-15_18-06_pareto-fleet-leverage-plan.md`) executed tier by tier.
 
 **Scope — what this report VERIFIED:** every claim below was checked in this session with a command or artifact: issues confirmed landed via `gh issue view` (OPEN) after `gh issue create`; specs and the bite-proof via `go test ./internal/render ./internal/cli -count=1` and an edit-revert bite; the harness via two full `bash tests/negative/run.sh` runs (exit 0, 12/12 bit) plus a `KEEP=1` smoke; coverage via `go tool cover -func` (92.5 % internal/cli, 95.5 % repo total); the Nix leg via `nix log` of `checks.package-runtime` (no VACUOUS line); the lint drops via `golangci-lint run ./...` (0 issues) and a `--no-config` gosec probe; the gate via `buildflow --dry-run --format finding` (0 error findings) and one full `buildflow` verdict; counts via `bash scripts/test-count.sh` (168 truthful) and `python3 scripts/citation-sweep.py --self-test`; the annotate sweep via the docs-health writer's `check-rows` (complete) and `prose` dry-run read in full before applying.
-**What it did NOT verify:** whether CI ran on Forgejo (no token — the API refused a connection in the 11-27 session, never retried here); whether the two `SLOW=1` harness cases pass (never run); anything in the cmdguard or go-output repos beyond read-only `git show` at pinned refs; the truth of upstream issue *responses* (filed hours-to-days ago, no maintainer action expected or checked); `nix build` aarch64 (not attempted).
+**What it did NOT verify:** whether CI ran on Forgejo (no token — the API refused a connection in the 11-27 session, never retried here); whether the two `SLOW=1` harness cases pass (never run); anything in the cmdguard or go-output repos beyond read-only `git show` at pinned refs; the truth of upstream issue _responses_ (filed hours-to-days ago, no maintainer action expected or checked); `nix build` aarch64 (not attempted).
 
 **Pinned commit:** `c4ac86b` (master, pushed to Forgejo origin `bfda4f3..c4ac86b`; GitHub mirror follows).
 
 ## Direct answers first: forgotten / could be better / could still improve
 
 **What I forgot.**
+
 1. I never ran a FULL `buildflow` verdict until the very end — early triage leaned on `--dry-run` + single steps, so the BC001 binary-check red sat in the tree for hours behind the two docs-gates errors, and the screenshot shipped in the audit phase without ever meeting the detector that governs this repo.
 2. The docs-gates freshness red (the 2026-11-27 report's one unharvested item, 18 days old) I dismissed as "pre-existing, unrelated" in my first report-back — then my own TODO/FEATURES strikes healed it as a side effect. The fix was in reach the moment I touched the corpus; I should have harvested that item in the same breath (the plan's C12) instead of leaving it to accident.
 3. A stale day-old premise rode in the audit corpus unchallenged ("GO-2026-6859: fixed once nixpkgs ships 1.27.4") — nobody had run `go version` for a day; I caught it only at planning Step 0, a day late.
@@ -17,12 +18,14 @@
 5. `pyupgrade` rewrote `scripts/citation-sweep.py` during the full buildflow run without me noticing until I diffed afterwards — the sweep + self-test re-verification happened only because the final battery ran after the verdict, not by design.
 
 **What could I have done better.**
+
 1. Gate-first triage: run the full findings gate ONCE before acting on any known-red list — it would have surfaced BC001, the freshness item, and the pyupgrade rewrite in one 3-minute call instead of being discovered across three separate moments.
 2. Flash-first dispatch: the owner's documented default exists precisely because it works; escalation to a bigger model should follow a demonstrated failure, not a guess about task hardness (all five drafting tasks flash handled at checker-clean first pass).
 3. Daemon-aware commits: I staged work and sat on it twice; the auto-commit daemon committed it under "chore:" both times, splitting my logical changes across heuristic commits. Commit logical units immediately after verification.
 4. The subagent handoff prompts carried complete verification context (refs, gates, checker) — that part worked — but the two 5.4 dispatches lacked the "if the pool is exhausted, report back immediately instead of retrying" instruction, so the failures surfaced as silent deaths.
 
 **What could I still improve (open, not done here).**
+
 1. The bite-proof harness's two `SLOW=1` cases (package built without the scc wrapper, without version stamps) remain never-run — the last unverified legs of the contract story (FEATURES.md names the gap honestly).
 2. modloc still pins the workaround versions of its own filed issues: `wireRoot` (until cmdguard#42/#44 ship), the hand-rolled describe-golden compare (until #45 publishes the harness), ~70 alignment lines (until go-output#39 lands). The RECONSIDER-WHEN ladder in `docs/review/libs/` tracks each.
 3. The 2026-11-27 status report is still live and unarchived with its own open rows (CI confirmation among them); it needs its own ANNOTATE pass and archive — today's annotate sweep touched only the nixos-modules report.
