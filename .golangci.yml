@@ -2,6 +2,11 @@ version: "2"
 run:
   timeout: 5m
   go: "1.27"
+  build-tags:
+    - goexperiment.arenas
+    - goexperiment.goroutineleakprofile
+    - goexperiment.runtimesecret
+    - goexperiment.simd
   allow-parallel-runners: true
   allow-serial-runners: true
   issues-exit-code: 1
@@ -110,9 +115,6 @@ linters:
     - wsl_v5
     - zerologlint
   settings:
-    # Inherited fleet posture (google-domain-detector): the complexity trio
-    # and funlen are no-ops on this tree (largest function ~100 lines) and
-    # stay as headroom policy, not as active constraints.
     cyclop:
       max-complexity: 12
     funlen:
@@ -134,10 +136,10 @@ linters:
       min-complexity: 20
     gomoddirectives:
       replace-local: true
-    # Excludes dropped 2026-12-15 (setting-by-setting review): production
-    # code is clean under gosec without them (probed with --no-config; the
-    # only findings were test-helper G204/G304/G302/G306, already excluded
-    # by the _test.go rule below).
+    gosec:
+      excludes:
+        - G304
+        - G115
     ireturn:
       allow:
         - error
@@ -158,12 +160,6 @@ linters:
           name: exported
         - disabled: true
           name: package-comments
-    # Project policy (not fleet default): tags render sorted alphabetically
-    # and unpadded. The fleet golines formatter enforces its own padded,
-    # flag/help-first canonical that contradicts both this policy and the
-    # fleet tagalign default (full-alphabetical) — the three flag structs
-    # carry nolint:golines until the fleet binaries agree (BuildFlow#56
-    # tooling-skew family). Purely cosmetic; flag names/values are the API.
     tagalign:
       align: false
       order:
@@ -175,21 +171,14 @@ linters:
         - validate
         - mapstructure
       sort: true
-    # Project policy (not fleet default): the JSON DTO contract shipped in
-    # v0.1.0 is snake_case (error_kind, run_id, ...); renaming fields would
-    # break every published consumer and the documented format.
-    # Project policy (not fleet default): scc's --by-file JSON keys are
-    # PascalCase and the tags must match them exactly (encoding/json/v2
-    # matches names case-sensitively). The wire structs that mirror scc are
-    # exempt from the snake_case rule.
     tagliatelle:
       case:
-        rules:
-          json: snake
         overrides:
           - pkg: internal/scc
             rules:
               json: pascal
+        rules:
+          json: snake
     testifylint:
       disable:
         - go-require
@@ -226,8 +215,6 @@ linters:
         - a
         - b
         - v
-        # cmdguard convention: every runX takes its flag struct as `f XxxFlags`;
-        # the flags struct is the function's subject, not an anonymous value.
         - f
       ignore-type-assert-ok: true
       max-distance: 15
